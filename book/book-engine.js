@@ -234,11 +234,19 @@
     const pg = el('section', 'pg ' + (p.cls || '') + (p.cover ? ' cover' : '') + (p.end ? ' endpaper' : ''));
     pg.dataset.i = i; pg.setAttribute('aria-label', p.title || ('صفحة ' + i));
     if (p.cover || p.end) { pg.innerHTML = (p.end ? (B.endHtml || '') + '<div class="end-guide" id="endGuide" aria-live="polite"></div>' : p.html.replace(/\{name\}/g, esc(name || 'المتعلّم'))); return pg; }
-    const inner = el('div', 'pg-in');
-    inner.innerHTML = `<div class="kicker">${p.kicker || ''}<span class="focus-tag">${B.focusLabel || 'ركّز هنا'}</span><span class="done-mark">${B.doneLabel || '✓ أُنجزت'}</span></div>
-      <h2>${p.title}</h2>${p.html || ''}`;
+    const inner = el('div', 'pg-in split-in');
+    const split = el('div', 'pg-split');
+    const contentPane = el('div', 'pane pane-content');
+    contentPane.innerHTML = `<div class="pane-tag">الشرح</div><div class="kicker">${p.kicker || ''}<span class="focus-tag">${B.focusLabel || 'ركّز هنا'}</span><span class="done-mark">${B.doneLabel || '✓ أُنجزت'}</span></div>
+      <h2>${p.title}</h2>${p.html || '<p>اقرأ النشاط في الجهة المقابلة ونفّذه خطوة خطوة.</p>'}`;
+    split.appendChild(contentPane);
     if (focus.includes(p.concept)) pg.classList.add('is-focus');
-    if (p.task) { const tk = el('div', 'task'); inner.appendChild(tk); buildTask(tk, p, i); }
+    if (p.task) {
+      const taskPane = el('div', 'pane pane-task');
+      taskPane.innerHTML = '<div class="pane-tag task-tag">النشاط</div>';
+      const tk = el('div', 'task'); taskPane.appendChild(tk); split.appendChild(taskPane); buildTask(tk, p, i);
+    }
+    inner.appendChild(split);
     pg.appendChild(inner);
     pg.appendChild(el('div', 'pg-foot', `<span>${esc(B.footLeft || B.title)}</span><span class="pnum">${i}</span>`));
     if (S.done[p.id]) pg.classList.add('is-done');
@@ -282,71 +290,40 @@
   setInterval(() => { const now = performance.now(), dt = (now - lastTick) / 1000; lastTick = now; if (document.hidden || dt > 5) return; visible().forEach(k => { const p = pages[k]; if (p.task && !S.done[p.id]) S.time[p.id] = (S.time[p.id] || 0) + dt; }); }, 1000);
   setInterval(save, 5000);
 
-  /* ---------- التخطيط والتقليب ---------- */
+  /* ---------- التخطيط والتقليب: كل عرض مهمة واحدة ---------- */
   const book = $('#book'), spread = $('#spread'), stage = $('#stage');
-  let mode = '', leaves = [], cur = 0; // cur = عدد الأوراق المقلوبة (وضع الكتاب) أو رقم الصفحة (وضع الجوال)
-  function visible() { return mode === 'spread' ? [2 * cur - 1, 2 * cur].filter(k => k >= 0 && k < N) : [cur]; }
+  let mode = 'single', cur = 0; // cur = رقم الصفحة الحالية (نفس ترقيم الحفظ القديم)
+  function visible() { return [cur]; }
 
   function size() {
-    const vw = stage.clientWidth - 16, vh = Math.max(320, stage.clientHeight - 16);
-    const want = innerWidth >= 900 ? 'spread' : 'single';
-    if (want === 'spread') { const w = Math.min(vw, 1240), h = Math.min(vh, 840); book.style.width = w + 'px'; book.style.height = h + 'px'; }
-    else { const w = Math.min(vw, 680), h = Math.min(vh, 900); book.style.width = w + 'px'; book.style.height = h + 'px'; }
-    if (want !== mode) layout(want);
+    const vw = stage.clientWidth - 12, vh = Math.max(340, stage.clientHeight - 10);
+    const w = innerWidth >= 900 ? Math.min(vw, 1240) : Math.min(vw, 680);
+    book.style.width = w + 'px'; book.style.height = vh + 'px';
+    document.body.classList.toggle('single', innerWidth < 900);
+    document.body.classList.toggle('spread-mode', innerWidth >= 900);
+    if (!spread.querySelector('.sp')) render(true);
   }
 
-  function layout(m) {
-    const prevPage = mode === 'spread' ? Math.max(0, 2 * cur - 1) : cur;
-    mode = m; document.body.classList.toggle('single', m === 'single'); document.body.classList.toggle('spread-mode', m === 'spread');
-    spread.innerHTML = ''; leaves = [];
-    if (m === 'spread') {
-      for (let l = 0; l < L; l++) {
-        const lf = el('div', 'leaf'); const f = el('div', 'face front'), b = el('div', 'face back');
-        f.appendChild(pageEls[2 * l]); b.appendChild(pageEls[2 * l + 1]); lf.append(f, b, el('div', 'shade')); spread.appendChild(lf); leaves.push(lf);
-      }
-      ['next', 'prev'].forEach(d => { const g = el('button', 'grip ' + d); g.setAttribute('aria-label', d === 'next' ? 'اقلب للصفحة التالية' : 'ارجع للصفحة السابقة'); g.onclick = () => d === 'next' ? next() : prev(); book.appendChild(g); });
-      cur = Math.min(L, Math.ceil(prevPage / 2)); if (prevPage === 0) cur = 0;
-      leaves.forEach((lf, l) => { lf.style.transition = 'none'; lf.classList.toggle('flipped', l < cur); });
-      requestAnimationFrame(() => leaves.forEach(lf => lf.style.transition = ''));
-    } else {
-      book.querySelectorAll('.grip').forEach(g => g.remove());
-      cur = Math.min(N - 1, prevPage);
-    }
-    render(true);
-  }
-
-  function zLeaves() { leaves.forEach((lf, l) => { lf.style.zIndex = l < cur ? l + 1 : (L - l) + 1; }); }
   function render(instant) {
-    if (mode === 'spread') {
-      zLeaves();
-      const sh = cur === 0 ? 25 : cur === L ? -25 : 0; book.style.transform = `translateX(${sh}%)`;
-      book.classList.toggle('closed', cur === 0); book.classList.toggle('at-end', cur === L);
-      book.style.setProperty('--left', (L - cur) / L); book.style.setProperty('--right', cur / L);
-    } else {
-      book.style.transform = '';
-      if (instant) { spread.innerHTML = ''; const sp = el('div', 'sp'); sp.appendChild(pageEls[cur]); spread.appendChild(sp); }
-    }
-    pageEls.forEach(e => e.removeAttribute('aria-hidden'));
-    const vis = visible(); pageEls.forEach((e, k) => { if (!vis.includes(k)) e.setAttribute('aria-hidden', 'true'); e.inert = !vis.includes(k); });
-    dotsPaint(); $('#prevBtn').disabled = cur === 0; $('#nextBtn').disabled = mode === 'spread' ? cur === L : cur === N - 1;
-    S.at = mode === 'spread' ? Math.max(0, 2 * cur - 1) : cur; save();
-    if (B.onView) B.onView(vis, ctxObj);
+    book.style.transform = '';
+    if (instant || !spread.querySelector('.sp')) { spread.innerHTML = ''; const sp = el('div', 'sp'); sp.appendChild(pageEls[cur]); spread.appendChild(sp); }
+    pageEls.forEach((e, k) => { if (k !== cur) e.setAttribute('aria-hidden', 'true'); else e.removeAttribute('aria-hidden'); e.inert = k !== cur; });
+    dotsPaint(); $('#prevBtn').disabled = cur === 0; $('#nextBtn').disabled = cur === N - 1;
+    S.at = cur; save();
+    if (B.onView) B.onView(visible(), ctxObj);
   }
-  function next() {
-    if (mode === 'spread') { if (cur >= L) return; const lf = leaves[cur]; lf.style.zIndex = 99; lf.classList.add('turning', 'flipped'); setTimeout(() => lf.classList.remove('turning'), 1000); cur++; sfx.flip(); setTimeout(zLeaves, RM ? 0 : 520); render(); }
-    else turnSingle(cur + 1, 'next');
-  }
-  function prev() {
-    if (mode === 'spread') { if (cur <= 0) return; cur--; const lf = leaves[cur]; lf.style.zIndex = 99; lf.classList.add('turning'); lf.classList.remove('flipped'); setTimeout(() => lf.classList.remove('turning'), 1000); sfx.flip(); setTimeout(zLeaves, RM ? 0 : 520); render(); }
-    else turnSingle(cur - 1, 'prev');
-  }
+  function next() { turnSingle(cur + 1, 'next'); }
+  function prev() { turnSingle(cur - 1, 'prev'); }
   function turnSingle(to, dir) {
     if (to < 0 || to >= N || to === cur) return; const old = spread.querySelector('.sp'); const sp = el('div', 'sp in-start'); sp.appendChild(pageEls[to]);
     spread.insertBefore(sp, spread.firstChild); cur = to; sfx.flip();
-    requestAnimationFrame(() => { sp.classList.remove('in-start'); if (old) { old.classList.add(dir === 'next' ? 'out-next' : 'out-prev'); setTimeout(() => old.remove(), RM ? 0 : 700); } });
+    requestAnimationFrame(() => { sp.classList.remove('in-start'); if (old) { old.classList.add(dir === 'next' ? 'out-next' : 'out-prev'); setTimeout(() => old.remove(), RM ? 0 : 450); } });
     render();
+    const sc = pageEls[cur].querySelector('.pane-task'); if (sc) sc.scrollTop = 0;
+    const cc = pageEls[cur].querySelector('.pane-content'); if (cc) cc.scrollTop = 0;
+    const pin = pageEls[cur].querySelector('.pg-in'); if (pin) pin.scrollTop = 0;
   }
-  function goPage(k) { if (mode === 'spread') { const target = Math.ceil(k / 2); const step = () => { if (cur < target) { next(); setTimeout(step, RM ? 0 : 140); } else if (cur > target) { prev(); setTimeout(step, RM ? 0 : 140); } }; step(); } else turnSingle(k, k > cur ? 'next' : 'prev'); }
+  function goPage(k) { turnSingle(Math.max(0, Math.min(N - 1, k)), k > cur ? 'next' : 'prev'); }
 
   const dots = $('#dots');
   pages.forEach((p, k) => { if (p.end) return; const d = el('button', 'dot' + (p.task ? '' : ' plain')); d.setAttribute('aria-label', (p.title || 'الغلاف') + (focus.includes(p.concept) ? ' – ركّز هنا' : '')); if (focus.includes(p.concept)) d.classList.add('fx'); d.onclick = () => goPage(k); dots.appendChild(d); });
