@@ -1,5 +1,5 @@
 /* الدرع الرقمي - Service Worker للعمل دون اتصال */
-const CACHE = 'sec6-improved-github-v6';
+const CACHE = 'sec6-improved-github-v7';
 const ASSETS = [
   './',
   './index.html',

@@ -11,7 +11,7 @@
   هذا الملف عام ويصل إلى متصفح كل طالب.
 */
 window.SEC6_SUPABASE_CONFIG = Object.freeze({
-  enabled: false,
-  projectUrl: '',
-  publishableKey: ''
+  enabled: true,
+  projectUrl: 'https://ilpuoekvpuwnniidkjcb.supabase.co',
+  publishableKey: 'sb_publishable_svYuv5cNrMslVzUKPTYQBA_ux4Ngx8w'
 });
