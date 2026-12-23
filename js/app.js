@@ -737,9 +737,24 @@
         }
         if (m.type === 'complete') {
           state.book.done = true;
-          state.book.pages = m.pages || state.book.pages;
-          state.book.totalSeconds = m.totalSeconds || m.time || 0;
-          state.book.wrong = m.wrong || 0;
+          const completedPages = {};
+          Object.keys(m.pages || state.book.pages || {}).forEach(pageId => {
+            const raw = (m.pages || {})[pageId];
+            const previous = state.book.pages[pageId] || {};
+            const pageNum = Number(String(pageId).replace(/^p/, ''));
+            const meta = (D.bookPages || []).find(p => p.page === pageNum) || {};
+            completedPages[pageId] = Object.assign({}, previous, raw && typeof raw === 'object' ? raw : {}, {
+              concept: (raw && raw.concept) || previous.concept || meta.concept || '',
+              seconds: Math.round(Number((raw && raw.seconds) || (m.time && m.time[pageId]) || previous.seconds || 0)),
+              wrong: Number((raw && raw.wrong) || (m.wrong && typeof m.wrong === 'object' ? m.wrong[pageId] : 0) || previous.wrong || 0),
+              response: (raw && raw.response) || (m.responses && m.responses[pageId]) || previous.response || ''
+            });
+          });
+          state.book.pages = completedPages;
+          state.book.totalSeconds = m.totalSeconds || 0;
+          state.book.wrong = typeof m.wrong === 'number'
+            ? m.wrong
+            : Object.values(m.wrong || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
           state.book.responses = m.responses || {};
           state.book.texts = m.texts || {};
           if (!state.badges.includes('navigator')) state.badges.push('navigator');

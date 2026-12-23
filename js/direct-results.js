@@ -12,6 +12,7 @@
   const TEACHER_SESSION_KEY = 'sec6.teacherSession.v1';
   const MAX_PAYLOAD_BYTES = 32768;
   let flushing = null;
+  let retryTimer = null;
 
   function rawConfig() {
     return window.SEC6_SUPABASE_CONFIG || {};
@@ -145,16 +146,20 @@
     const mastery = p.mastery || {};
     const pages = {};
     for (let page = 1; page <= 14; page++) {
-      const src = (book.pages && (book.pages[page] || book.pages[String(page)])) || {};
+      const raw = book.pages && (book.pages[page] || book.pages[String(page)] || book.pages['p' + page]);
+      const src = raw && typeof raw === 'object' ? raw : {};
+      const seconds = src.seconds != null ? src.seconds : (book.time && (book.time[page] || book.time[String(page)] || book.time['p' + page]));
+      const wrong = src.wrong != null ? src.wrong : (book.wrongByPage && (book.wrongByPage[page] || book.wrongByPage[String(page)] || book.wrongByPage['p' + page]));
       pages[String(page)] = {
         concept: /^C[1-6]$/.test(String(src.concept)) ? src.concept : '',
-        seconds: cleanNumber(src.seconds, 0, 7200),
-        wrong: cleanNumber(src.wrong, 0, 100)
+        seconds: cleanNumber(seconds, 0, 7200),
+        wrong: cleanNumber(wrong, 0, 100)
       };
     }
     const texts = {};
-    Object.keys(book.texts || {}).slice(0, 14).forEach(page => {
-      if (/^(?:[1-9]|1[0-4])$/.test(page)) texts[page] = cleanText(book.texts[page], 1000);
+    Object.keys(book.texts || {}).slice(0, 28).forEach(key => {
+      const match = String(key).match(/^(?:p)?([1-9]|1[0-4])(?::.*)?$/);
+      if (match && !texts[match[1]]) texts[match[1]] = cleanText(book.texts[key], 1000);
     });
     const attempts = (Array.isArray(mastery.attempts) ? mastery.attempts : []).slice(0, 10).map(a => ({
       score: cleanNumber(a && a.score, 0, 100),
@@ -288,7 +293,7 @@
 
   async function fetchJson(url, options) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 30000) : null;
     try {
       const response = await fetch(url, Object.assign({}, options, controller ? { signal: controller.signal } : {}));
       const text = await response.text();
@@ -333,6 +338,15 @@
     return row;
   }
 
+  function scheduleRetry(attempts) {
+    if (retryTimer) return;
+    const delay = Math.min(120000, 15000 * Math.pow(2, Math.min(3, Math.max(0, (attempts || 1) - 1))));
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      flushQueue();
+    }, delay);
+  }
+
   async function flushQueue() {
     if (!isConfigured()) return { state: 'disabled' };
     if (flushing) return flushing;
@@ -365,7 +379,9 @@
           item.lastTriedAt = new Date().toISOString();
           saveQueue(queue);
           emitStatus({ certId: item.payload.certId, state: 'waiting', referenceCode: '', lastError: item.lastError });
-          /* عند انقطاع الشبكة لا نضرب الخادم بطلبات متتالية. */
+          /* إعادة تلقائية متباعدة بنفس submissionId؛ آمنة ضد التكرار حتى لو
+             وصل الطلب الأول وفُقد الرد. الرفض الصريح 400 لا يُعاد تلقائيًا. */
+          if (err.status !== 400) scheduleRetry(item.attempts);
           if (!err.status) break;
         }
       }
