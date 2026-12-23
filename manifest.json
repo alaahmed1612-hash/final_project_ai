@@ -1,0 +1,19 @@
+{
+  "name": "الدرع الرقمي – أمن وحماية المعلومات (النسخة المحسنة)",
+  "short_name": "الدرع الرقمي المحسن",
+  "description": "منصة تعلّم تكيفي لدرس أمن وحماية المعلومات – الصف السادس الأساسي",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#070E1C",
+  "theme_color": "#070E1C",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

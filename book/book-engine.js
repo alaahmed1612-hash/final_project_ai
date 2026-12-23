@@ -1,0 +1,372 @@
+/* ============ محرك الكتاب التفاعلي 3D (مشترك) ============
+   يقرأ window.BOOK من pages.js ويبني كتابًا ثلاثي الأبعاد يُقلب من اليسار إلى اليمين.
+   الأحداث الصادرة (للموقع المضيف):
+     window 'book:page-done'  detail: {pageId, concept, seconds, wrong, response}
+     window 'book:complete'   detail: {pages:{...}, totalSeconds}
+     parent.postMessage({source:'book', type:'page-done'|'complete'|'ready', ...})
+   معاملات الرابط: ?name=اسم الطالب &focus=C2,C4 &embed=1 &reset=1
+*/
+(function () {
+  'use strict';
+  const B = window.BOOK; if (!B) return;
+  const Q = new URLSearchParams(location.search);
+  /* تقدم الكتاب منفصل لكل طالب باسمه المطبّع على نفس الجهاز/المتصفح */
+  const normalizeName = name => String(name || '')
+    .normalize('NFKC')
+    .replace(/[ً-ٰٟۖ-ۭ]/g, '')
+    .replace(/ـ/g, '')
+    .replace(/[آأإٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[.,،؛:!?؟'"«»()\-_]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const LEGACY_KEY = B.id + '.book';
+  let studentNorm = normalizeName(Q.get('student') || Q.get('name') || '');
+  let legacyBook = null;
+  try { legacyBook = JSON.parse(localStorage.getItem(LEGACY_KEY)); } catch (e) {}
+  if (!studentNorm && legacyBook && legacyBook.name) studentNorm = normalizeName(legacyBook.name);
+  const KEY = studentNorm ? B.id + '.book.' + encodeURIComponent(studentNorm) : LEGACY_KEY;
+  if (studentNorm && legacyBook && normalizeName(legacyBook.name || '') === studentNorm) {
+    /* ترحيل حالة الكتاب القديمة لصاحبها فقط، دون الكتابة فوق ملف أحدث */
+    try {
+      if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify(legacyBook));
+      localStorage.removeItem(LEGACY_KEY);
+    } catch (e) {}
+  }
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  if (Q.has('reset')) S = {};
+  S.done = S.done || {}; S.time = S.time || {}; S.wrong = S.wrong || {}; S.resp = S.resp || {}; S.at = S.at || 0;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  /* حفظ فوري عند إغلاق الرابط أو إخفاء الصفحة حتى لا تضيع آخر خطوة */
+  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  const name = Q.get('name') || S.name || ''; if (name) { S.name = name; save(); }
+  const focus = (Q.get('focus') || (S.focus || []).join(',')).split(',').map(s => s.trim()).filter(Boolean);
+  S.focus = focus;
+
+  const pages = B.pages.slice();
+  if (pages.length % 2) pages.push({ id: 'end', end: true });
+  const N = pages.length, L = N / 2;
+  const taskPages = pages.filter(p => p.task);
+
+  /* ---------- أصوات خفيفة (مغلقة افتراضيًا) ---------- */
+  let snd = S.sound === true, AC = null;
+  function beep(f, d, type) {
+    if (!snd) return; try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, AC.currentTime); g.gain.exponentialRampToValueAtTime(.12, AC.currentTime + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02);
+    } catch (e) {}
+  }
+  const sfx = { ok: () => { beep(660, .12); setTimeout(() => beep(990, .16), 90); }, bad: () => beep(180, .22, 'triangle'), flip: () => beep(320, .08, 'triangle'), done: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .18), i * 110)) };
+
+  /* ---------- الهيكل ---------- */
+  const app = el('div', 'app');
+  app.innerHTML = `
+  <header class="topbar">
+    <div class="brand">${B.logo || ''}<div><b>${esc(B.title)}</b><div class="sub">${esc(B.subtitle || '')}</div></div></div>
+    <div class="grow"></div>
+    <div class="prog-wrap"><div class="prog-label"><span id="pc">0</span> / ${taskPages.length}</div><div class="progress"><i id="pbar"></i></div></div>
+    <button class="tb-btn" id="sndBtn" aria-label="الصوت"></button>
+  </header>
+  <main class="stage" id="stage"><div class="book" id="book"><div class="spread" id="spread"></div></div></main>
+  <nav class="navbar">
+    <button class="nav-btn" id="prevBtn" aria-label="الصفحة السابقة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg><span>السابق</span></button>
+    <div class="dots" id="dots" role="tablist" aria-label="صفحات الكتاب"></div><span class="pcount" id="pcount"></span>
+    <button class="nav-btn" id="nextBtn" aria-label="الصفحة التالية"><span>التالي</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="nav-btn finish" id="finBtn">${esc(B.finishLabel || 'انتقل إلى المستويات')}</button>
+  </nav>
+  <div class="foot-sign">${esc(B.signature)}</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
+  document.body.appendChild(app);
+  if (Q.has('embed')) document.body.classList.add('embed');
+
+  const ICON_SND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg>';
+  const ICON_SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+  const sndBtn = $('#sndBtn'); const paintSnd = () => { sndBtn.innerHTML = snd ? ICON_SND_ON : ICON_SND_OFF; sndBtn.setAttribute('aria-pressed', snd); };
+  sndBtn.onclick = () => { snd = !snd; S.sound = snd; save(); paintSnd(); }; paintSnd();
+
+  let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
+
+  /* ---------- المهام ---------- */
+  function buildTask(box, p, i) {
+    const list = Array.isArray(p.task) ? p.task : [p.task];
+    const state = list.map(() => false);
+    list.forEach((t, k) => {
+      const wrap = el('div', 'sub-task'); box.appendChild(wrap);
+      const finish = (resp) => {
+        if (state[k]) return; state[k] = true;
+        if (resp != null) { S.resp[p.id] = (S.resp[p.id] ? S.resp[p.id] + ' | ' : '') + resp; }
+        if (state.every(Boolean)) markDone(p, i);
+      };
+      const fail = () => { S.wrong[p.id] = (S.wrong[p.id] || 0) + 1; save(); sfx.bad(); };
+      const already = !!S.done[p.id];
+      const T = (B.custom && B.custom[t.type]) || W[t.type];
+      if (T) T(wrap, t, finish, fail, already, { p, sfx, toast, el, esc, shuffle, S, save, name, pages });
+    });
+  }
+  const msg = (box, txt, cls) => { let m = box.querySelector(':scope > .task-msg'); if (!m) { m = el('div', 'task-msg'); m.setAttribute('aria-live', 'polite'); box.appendChild(m); } m.className = 'task-msg ' + (cls || ''); m.textContent = txt; };
+  const head = (box, t) => { if (t.q) box.appendChild(el('div', 'task-q', `<span class="ti">${B.taskIcon || '◆'}</span><span>${t.q}</span>`)); };
+
+  const W = {
+    /* اضغط على كل العناصر لكشفها */
+    tap(box, t, done, fail, already) {
+      head(box, t); const g = el('div', 'tap-grid'); box.appendChild(g); let n = 0;
+      t.items.forEach(it => {
+        const b = el('button', 'tap', `<b>${it.label}</b><span class="rv">${it.reveal || ''}</span>`); g.appendChild(b);
+        const on = () => { if (b.classList.contains('on')) return; b.classList.add('on'); n++; sfx.flip(); if (n === t.items.length) { msg(box, t.okMsg || 'ممتاز! كشفت كل العناصر.', 'good'); sfx.ok(); done(); } };
+        b.onclick = on; if (already) on();
+      });
+    },
+    /* نقاط ساخنة فوق رسم */
+    hotspots(box, t, done, fail, already) {
+      head(box, t); const w = el('div', 'hot-wrap', t.svg); box.appendChild(w); const info = el('div', 'hot-info', t.intro || 'اضغط على النقاط المرقّمة.'); box.appendChild(info); let n = 0;
+      t.items.forEach((it, k) => {
+        const h = el('button', 'hot', String(k + 1)); h.style.left = it.x + '%'; h.style.top = it.y + '%'; h.setAttribute('aria-label', it.label); w.appendChild(h);
+        const on = (silent) => { if (!silent) info.innerHTML = `<b>${it.label}:</b> ${it.reveal}`; if (h.classList.contains('on')) return; h.classList.add('on'); n++; if (!silent) sfx.flip(); if (n === t.items.length) { if (!silent) { msg(box, t.okMsg || 'أحسنت! تعرّفت على كل الأجزاء.', 'good'); sfx.ok(); } done(); } };
+        h.onclick = () => on(); if (already) on(true);
+      });
+    },
+    /* تصنيف بالسحب أو بالنقر */
+    sort(box, t, done, fail, already) {
+      head(box, t); const pool = el('div', 'chips pool'); box.appendChild(pool);
+      const bins = el('div', 'bins'); bins.style.gridTemplateColumns = `repeat(${Math.min(t.bins.length, 3)},1fr)`; box.appendChild(bins);
+      const binEls = t.bins.map((b, k) => { const e = el('div', 'bin', `<h4>${b}</h4><div class="chips"></div>`); e.dataset.k = k; bins.appendChild(e); return e; });
+      let left = t.items.length, sel = null;
+      const place = (c, k) => {
+        if (+c.dataset.k !== k) { c.classList.add('shake'); setTimeout(() => c.classList.remove('shake'), 400); msg(box, t.hint || 'فكّر مرة أخرى… جرّب سلة أخرى.', 'bad'); fail(); return false; }
+        c.classList.remove('sel'); c.classList.add('ok'); binEls[k].querySelector('.chips').appendChild(c); left--; sfx.flip();
+        if (!left) { msg(box, t.okMsg || 'تصنيف صحيح بالكامل!', 'good'); sfx.ok(); done(); } else msg(box, 'صحيح ✓', 'good'); return true;
+      };
+      shuffle(t.items).forEach(([lab, k]) => {
+        const c = el('button', 'chip', lab); c.dataset.k = k; pool.appendChild(c);
+        if (already) { c.classList.add('ok'); binEls[k].querySelector('.chips').appendChild(c); left--; return; }
+        c.onclick = () => { if (c.dataset.dragged) { delete c.dataset.dragged; return; } if (sel) sel.classList.remove('sel'); sel = (sel === c ? null : c); if (sel) sel.classList.add('sel'); };
+        dragify(c, (x, y) => { const tg = document.elementFromPoint(x, y); const b = tg && tg.closest('.bin'); binEls.forEach(e => e.classList.toggle('hot', e === b)); return b; }, b => { binEls.forEach(e => e.classList.remove('hot')); if (b) place(c, +b.dataset.k); });
+      });
+      if (already && !left) done();
+      binEls.forEach(b => b.addEventListener('click', e => { if (sel && !e.target.closest('.chip')) { const s = sel; sel = null; place(s, +b.dataset.k) || (s.classList.remove('sel')); } }));
+    },
+    /* ترتيب: انقر عنصرين للتبديل أو استخدم الأسهم */
+    order(box, t, done, fail, already) {
+      head(box, t); const ul = el('ol', 'order-list'); box.appendChild(ul);
+      let arr = already ? t.items.slice() : shuffle(t.items); if (!already && arr.join() === t.items.join()) arr = arr.slice(1).concat(arr[0]);
+      let sel = -1;
+      const draw = () => { ul.innerHTML = ''; arr.forEach((x, k) => {
+        const li = el('li', k === sel ? 'sel' : '', `<span class="n">${k + 1}</span><span class="t">${x}</span><span class="mv"><button aria-label="أعلى">▲</button><button aria-label="أسفل">▼</button></span>`);
+        const [up, dn] = li.querySelectorAll('.mv button');
+        up.onclick = e => { e.stopPropagation(); if (k > 0) { [arr[k - 1], arr[k]] = [arr[k], arr[k - 1]]; sel = -1; draw(); } };
+        dn.onclick = e => { e.stopPropagation(); if (k < arr.length - 1) { [arr[k + 1], arr[k]] = [arr[k], arr[k + 1]]; sel = -1; draw(); } };
+        li.onclick = () => { if (sel < 0) sel = k; else { [arr[sel], arr[k]] = [arr[k], arr[sel]]; sel = -1; } draw(); };
+        ul.appendChild(li); }); };
+      draw();
+      const b = el('button', 'btn primary', t.check || 'تحقّق من الترتيب'); box.appendChild(el('div', 'row')).appendChild(b);
+      b.onclick = () => { if (arr.join('|') === t.items.join('|')) { msg(box, t.okMsg || 'ترتيب صحيح تمامًا!', 'good'); sfx.ok(); b.disabled = true; done(); } else { const ok = arr.filter((x, k) => x === t.items[k]).length; msg(box, `${ok} من ${arr.length} في مكانها الصحيح. حاول مجددًا.`, 'bad'); fail(); } };
+      if (already) { b.disabled = true; done(); }
+    },
+    /* بطاقات تنقلب */
+    flip(box, t, done, fail, already) {
+      head(box, t); const g = el('div', 'flip-grid'); box.appendChild(g); let n = 0;
+      t.cards.forEach(c => { const b = el('button', 'fcard', `<div class="fi"><div class="ff">${c.front}</div><div class="fb">${c.back}</div></div>`); g.appendChild(b);
+        const on = () => { b.classList.toggle('on'); if (!b.dataset.seen) { b.dataset.seen = 1; n++; sfx.flip(); if (n === t.cards.length) { msg(box, t.okMsg || 'قرأت كل البطاقات.', 'good'); sfx.ok(); done(); } } };
+        b.onclick = on; if (already) { b.dataset.seen = 1; n++; } });
+      if (already) done();
+    },
+    /* اختيار من متعدد قصير */
+    choice(box, t, done, fail, already) {
+      head(box, t); const o = el('div', 'opts'); box.appendChild(o);
+      shuffle(t.options.map((x, k) => [x, k])).forEach(([x, k]) => { const b = el('button', 'opt', x); o.appendChild(b);
+        const ok = () => { [...o.children].forEach(c => c.disabled = true); b.classList.add('right'); msg(box, t.explain || 'إجابة صحيحة!', 'good'); done(t.keep ? x : null); };
+        b.onclick = () => { if (k === t.answer) { sfx.ok(); ok(); } else { b.classList.add('bad', 'wrong'); setTimeout(() => b.classList.remove('bad'), 400); msg(box, t.hint || 'ليست هذه… فكّر مجددًا.', 'bad'); fail(); } };
+        if (already && k === t.answer) ok(); });
+    },
+    /* كتابة قصيرة */
+    text(box, t, done, fail, already, ctx) {
+      head(box, t); const ta = el('textarea', 'tin'); ta.placeholder = t.placeholder || 'اكتب هنا…'; ta.setAttribute('aria-label', t.q || 'إجابتك'); box.appendChild(ta);
+      const key = ctx.p.id + ':' + (t.key || 'text'); ta.value = (ctx.S.texts || {})[key] || '';
+      ta.addEventListener('input', () => { ctx.S.texts = ctx.S.texts || {}; ctx.S.texts[key] = ta.value; ctx.save(); });
+      const b = el('button', 'btn primary', t.btn || 'احفظ إجابتي'); box.appendChild(el('div', 'row')).appendChild(b);
+      b.onclick = () => { const v = ta.value.trim(); if (v.length < (t.min || 10)) { msg(box, `اكتب ${t.min || 10} أحرف على الأقل.`, 'bad'); return; }
+        ctx.S.texts = ctx.S.texts || {}; ctx.S.texts[key] = v; ctx.save(); msg(box, t.okMsg || 'حُفظت إجابتك ✓', 'good'); sfx.ok(); done(v); };
+      if (already && ta.value) done();
+    },
+    /* اضغط مطوّلًا */
+    hold(box, t, done, fail, already) {
+      head(box, t); const b = el('button', 'hold', `<svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="46"/><circle class="fg" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>${t.icon || ''}<span class="hl">${t.label || 'اضغط مطوّلًا'}</span>`);
+      box.appendChild(b); const fg = b.querySelector('.fg'); let st = 0, raf = 0, ok = false;
+      const tick = () => { const p = Math.min(1, (performance.now() - st) / (t.ms || 1600)); fg.style.strokeDashoffset = 289 * (1 - p); if (p >= 1) { ok = true; b.classList.add('ok'); b.querySelector('.hl').textContent = t.okLabel || 'تم التحقق ✓'; msg(box, t.okMsg || 'تم التحقق من الهوية.', 'good'); sfx.ok(); done(); return; } raf = requestAnimationFrame(tick); };
+      const down = e => { if (ok) return; e.preventDefault(); st = performance.now(); b.classList.add('pressing'); raf = requestAnimationFrame(tick); };
+      const up = () => { if (ok) return; cancelAnimationFrame(raf); b.classList.remove('pressing'); fg.style.strokeDashoffset = 289; };
+      b.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, up));
+      b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !st) down(e); }); b.addEventListener('keyup', up);
+      if (already) { ok = true; b.classList.add('ok'); fg.style.strokeDashoffset = 0; b.querySelector('.hl').textContent = t.okLabel || 'تم التحقق ✓'; done(); }
+    }
+  };
+
+  B.__W = W;
+
+  /* سحب بالمؤشر (لمس + فأرة) */
+  function dragify(c, over, drop) {
+    let sx, sy, moving = false, ghost = null, target = null;
+    c.addEventListener('pointerdown', e => { if (c.classList.contains('ok')) return; sx = e.clientX; sy = e.clientY; moving = false; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', e => { if (sx == null) return; if (!moving && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { moving = true; ghost = c.cloneNode(true); ghost.classList.add('dragging'); ghost.style.width = c.offsetWidth + 'px'; document.body.appendChild(ghost); c.classList.add('drag-source'); }
+      if (moving) { ghost.style.left = (e.clientX - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (e.clientY - ghost.offsetHeight / 2) + 'px'; target = over(e.clientX, e.clientY); } });
+    const end = () => { if (sx == null) return; sx = null; if (moving) { c.dataset.dragged = 1; const g = ghost, tg = target; target = null;
+      if (tg) { g.remove(); c.classList.remove('drag-source'); drop(tg); }
+      else { const r = c.getBoundingClientRect(); g.style.transition = 'left .25s ease, top .25s ease'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; setTimeout(() => { g.remove(); c.classList.remove('drag-source'); }, 260); drop(null); } } moving = false; };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- بناء الصفحات ---------- */
+  let bookBuilt = false; // مهام منجزة سلفًا تُستدعى أثناء البناء؛ لا نلمس الصفحات قبل اكتماله
+  const pageEls = pages.map((p, i) => {
+    const pg = el('section', 'pg ' + (p.cls || '') + (p.cover ? ' cover' : '') + (p.end ? ' endpaper' : ''));
+    pg.dataset.i = i; pg.setAttribute('aria-label', p.title || ('صفحة ' + i));
+    if (p.cover || p.end) { pg.innerHTML = (p.end ? (B.endHtml || '') + '<div class="end-guide" id="endGuide" aria-live="polite"></div>' : p.html.replace(/\{name\}/g, esc(name || 'المتعلّم'))); return pg; }
+    const inner = el('div', 'pg-in');
+    inner.innerHTML = `<div class="kicker">${p.kicker || ''}<span class="focus-tag">${B.focusLabel || 'ركّز هنا'}</span><span class="done-mark">${B.doneLabel || '✓ أُنجزت'}</span></div>
+      <h2>${p.title}</h2>${p.html || ''}`;
+    if (focus.includes(p.concept)) pg.classList.add('is-focus');
+    if (p.task) { const tk = el('div', 'task'); inner.appendChild(tk); buildTask(tk, p, i); }
+    pg.appendChild(inner);
+    pg.appendChild(el('div', 'pg-foot', `<span>${esc(B.footLeft || B.title)}</span><span class="pnum">${i}</span>`));
+    if (S.done[p.id]) pg.classList.add('is-done');
+    return pg;
+  });
+
+  bookBuilt = true;
+
+  /* ---------- الإنجاز والوقت ---------- */
+  function markDone(p, i) {
+    if (!bookBuilt) return; // استئناف مهمة منجزة أثناء البناء: حالتها محفوظة أصلًا
+    if (S.done[p.id]) { pageEls[i].classList.add('is-done'); return; }
+    S.done[p.id] = Date.now(); pageEls[i].classList.add('is-done'); save(); paintProgress();
+    const detail = { pageId: p.id, concept: p.concept, seconds: Math.round(S.time[p.id] || 0), wrong: S.wrong[p.id] || 0, response: S.resp[p.id] || null };
+    window.dispatchEvent(new CustomEvent('book:page-done', { detail })); post('page-done', detail);
+    if (B.onPageDone) B.onPageDone(p, ctxObj);
+    if (allDone()) { toast(B.allDoneMsg || 'أنجزت الكتاب كاملًا!'); sfx.done(); }
+  }
+  const allDone = () => taskPages.every(p => S.done[p.id]);
+  function paintProgress() {
+    if (!bookBuilt) return;
+    const n = taskPages.filter(p => S.done[p.id]).length; $('#pc').textContent = n; $('#pbar').style.width = (n / taskPages.length * 100) + '%';
+    $('#finBtn').classList.toggle('show', allDone());
+    [...$('#dots').children].forEach((d, k) => d.classList.toggle('dn', !!(pages[k].task && S.done[pages[k].id])));
+    const guide = pageEls[pageEls.length-1].querySelector('#endGuide') || document.getElementById('endGuide');
+    if (guide) {
+      const remaining = taskPages.map((p,k)=>({p,idx:pages.indexOf(p)})).filter(x=>!S.done[x.p.id]);
+      if (remaining.length) {
+        guide.innerHTML = '<p><strong>لم تكتمل مهام الكتاب بعد.</strong><br>بقيت <bdi class="num">' + remaining.length + '</bdi> من <bdi class="num">' + taskPages.length + '</bdi> مهمة. اختر صفحة متبقية لإكمالها، وبعدها ستُفتح المهمات التكيفية.</p><div class="remaining-list">' + remaining.map(x=>'<button type="button" data-go="' + x.idx + '">صفحة <bdi class="num">' + x.idx + '</bdi>: ' + esc(x.p.title || '') + '</button>').join('') + '</div>';
+        guide.querySelectorAll('[data-go]').forEach(btn=>btn.onclick=()=>goPage(+btn.dataset.go));
+      } else {
+        guide.innerHTML = '<p><strong>أكملت مهام الكتاب كلها ✓</strong><br>اضغط زر الإنهاء أسفل الكتاب للانتقال إلى المهمات التكيفية.</p><div class="remaining-list"><button type="button" id="endFinishBtn">انطلق إلى المهمات التكيفية ←</button></div>';
+        const fb=guide.querySelector('#endFinishBtn'); if(fb) fb.onclick=()=>document.getElementById('finBtn').click();
+      }
+    }
+    if (B.onProgress) B.onProgress(n, taskPages.length, ctxObj);
+  }
+  const post = (type, data) => { try { if (parent !== window) parent.postMessage(Object.assign({ source: 'book', book: B.id, type }, data || {}), '*'); } catch (e) {} };
+  const ctxObj = { S, save, toast, sfx, pages, el };
+  let lastTick = performance.now();
+  setInterval(() => { const now = performance.now(), dt = (now - lastTick) / 1000; lastTick = now; if (document.hidden || dt > 5) return; visible().forEach(k => { const p = pages[k]; if (p.task && !S.done[p.id]) S.time[p.id] = (S.time[p.id] || 0) + dt; }); }, 1000);
+  setInterval(save, 5000);
+
+  /* ---------- التخطيط والتقليب ---------- */
+  const book = $('#book'), spread = $('#spread'), stage = $('#stage');
+  let mode = '', leaves = [], cur = 0; // cur = عدد الأوراق المقلوبة (وضع الكتاب) أو رقم الصفحة (وضع الجوال)
+  function visible() { return mode === 'spread' ? [2 * cur - 1, 2 * cur].filter(k => k >= 0 && k < N) : [cur]; }
+
+  function size() {
+    const vw = stage.clientWidth - 16, vh = Math.max(320, stage.clientHeight - 16);
+    const want = innerWidth >= 900 ? 'spread' : 'single';
+    if (want === 'spread') { let h = Math.min(vh, 820), w = h * 0.74; if (w * 2 > vw) { w = vw / 2; h = Math.min(vh, w / 0.66); } book.style.width = (w * 2) + 'px'; book.style.height = h + 'px'; }
+    else { const w = Math.min(vw, 560), h = Math.min(vh, w / 0.62); book.style.width = w + 'px'; book.style.height = h + 'px'; }
+    if (want !== mode) layout(want);
+  }
+
+  function layout(m) {
+    const prevPage = mode === 'spread' ? Math.max(0, 2 * cur - 1) : cur;
+    mode = m; document.body.classList.toggle('single', m === 'single'); document.body.classList.toggle('spread-mode', m === 'spread');
+    spread.innerHTML = ''; leaves = [];
+    if (m === 'spread') {
+      for (let l = 0; l < L; l++) {
+        const lf = el('div', 'leaf'); const f = el('div', 'face front'), b = el('div', 'face back');
+        f.appendChild(pageEls[2 * l]); b.appendChild(pageEls[2 * l + 1]); lf.append(f, b, el('div', 'shade')); spread.appendChild(lf); leaves.push(lf);
+      }
+      ['next', 'prev'].forEach(d => { const g = el('button', 'grip ' + d); g.setAttribute('aria-label', d === 'next' ? 'اقلب للصفحة التالية' : 'ارجع للصفحة السابقة'); g.onclick = () => d === 'next' ? next() : prev(); book.appendChild(g); });
+      cur = Math.min(L, Math.ceil(prevPage / 2)); if (prevPage === 0) cur = 0;
+      leaves.forEach((lf, l) => { lf.style.transition = 'none'; lf.classList.toggle('flipped', l < cur); });
+      requestAnimationFrame(() => leaves.forEach(lf => lf.style.transition = ''));
+    } else {
+      book.querySelectorAll('.grip').forEach(g => g.remove());
+      cur = Math.min(N - 1, prevPage);
+    }
+    render(true);
+  }
+
+  function zLeaves() { leaves.forEach((lf, l) => { lf.style.zIndex = l < cur ? l + 1 : (L - l) + 1; }); }
+  function render(instant) {
+    if (mode === 'spread') {
+      zLeaves();
+      const sh = cur === 0 ? 25 : cur === L ? -25 : 0; book.style.transform = `translateX(${sh}%)`;
+      book.classList.toggle('closed', cur === 0); book.classList.toggle('at-end', cur === L);
+      book.style.setProperty('--left', (L - cur) / L); book.style.setProperty('--right', cur / L);
+    } else {
+      book.style.transform = '';
+      if (instant) { spread.innerHTML = ''; const sp = el('div', 'sp'); sp.appendChild(pageEls[cur]); spread.appendChild(sp); }
+    }
+    pageEls.forEach(e => e.removeAttribute('aria-hidden'));
+    const vis = visible(); pageEls.forEach((e, k) => { if (!vis.includes(k)) e.setAttribute('aria-hidden', 'true'); e.inert = !vis.includes(k); });
+    dotsPaint(); $('#prevBtn').disabled = cur === 0; $('#nextBtn').disabled = mode === 'spread' ? cur === L : cur === N - 1;
+    S.at = mode === 'spread' ? Math.max(0, 2 * cur - 1) : cur; save();
+    if (B.onView) B.onView(vis, ctxObj);
+  }
+  function next() {
+    if (mode === 'spread') { if (cur >= L) return; const lf = leaves[cur]; lf.style.zIndex = 99; lf.classList.add('turning', 'flipped'); setTimeout(() => lf.classList.remove('turning'), 1000); cur++; sfx.flip(); setTimeout(zLeaves, RM ? 0 : 520); render(); }
+    else turnSingle(cur + 1, 'next');
+  }
+  function prev() {
+    if (mode === 'spread') { if (cur <= 0) return; cur--; const lf = leaves[cur]; lf.style.zIndex = 99; lf.classList.add('turning'); lf.classList.remove('flipped'); setTimeout(() => lf.classList.remove('turning'), 1000); sfx.flip(); setTimeout(zLeaves, RM ? 0 : 520); render(); }
+    else turnSingle(cur - 1, 'prev');
+  }
+  function turnSingle(to, dir) {
+    if (to < 0 || to >= N || to === cur) return; const old = spread.querySelector('.sp'); const sp = el('div', 'sp in-start'); sp.appendChild(pageEls[to]);
+    spread.insertBefore(sp, spread.firstChild); cur = to; sfx.flip();
+    requestAnimationFrame(() => { sp.classList.remove('in-start'); if (old) { old.classList.add(dir === 'next' ? 'out-next' : 'out-prev'); setTimeout(() => old.remove(), RM ? 0 : 700); } });
+    render();
+  }
+  function goPage(k) { if (mode === 'spread') { const target = Math.ceil(k / 2); const step = () => { if (cur < target) { next(); setTimeout(step, RM ? 0 : 140); } else if (cur > target) { prev(); setTimeout(step, RM ? 0 : 140); } }; step(); } else turnSingle(k, k > cur ? 'next' : 'prev'); }
+
+  const dots = $('#dots');
+  pages.forEach((p, k) => { if (p.end) return; const d = el('button', 'dot' + (p.task ? '' : ' plain')); d.setAttribute('aria-label', (p.title || 'الغلاف') + (focus.includes(p.concept) ? ' – ركّز هنا' : '')); if (focus.includes(p.concept)) d.classList.add('fx'); d.onclick = () => goPage(k); dots.appendChild(d); });
+  function dotsPaint() { const vis = visible(); $('#pcount').textContent = Math.min(vis[vis.length-1]||0, pages.filter(p=>!p.end).length-1) + ' / ' + (pages.filter(p=>!p.end).length-1); [...dots.children].forEach((d, k) => { d.classList.toggle('cur', vis.includes(k)); if (vis.includes(k)) d.setAttribute('aria-current','page'); else d.removeAttribute('aria-current'); }); }
+
+  $('#nextBtn').onclick = next; $('#prevBtn').onclick = prev;
+  $('#finBtn').onclick = () => { const detail = { pages: S.done, time: S.time, wrong: S.wrong, responses: S.resp, texts: S.texts || {}, totalSeconds: Math.round(Object.values(S.time).reduce((a, b) => a + b, 0)) };
+    window.dispatchEvent(new CustomEvent('book:complete', { detail })); post('complete', detail); if (B.onFinish) B.onFinish(detail, ctxObj); else toast('أحسنت! الكتاب مكتمل.'); };
+  addEventListener('keydown', e => { if (e.target.closest('textarea,input')) return; if (e.key === 'ArrowLeft') next(); if (e.key === 'ArrowRight') prev(); });
+  /* سحب أفقي على مساحة غير تفاعلية: لليمين = التالي */
+  let px = null, py = 0;
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('button,textarea,input,.chip,.task,a')) return; px = e.clientX; py = e.clientY; });
+  stage.addEventListener('pointerup', e => { if (px == null) return; const dx = e.clientX - px, dy = Math.abs(e.clientY - py); px = null; if (Math.abs(dx) > 60 && dy < 60) dx > 0 ? next() : prev(); });
+
+  addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(size, 120); });
+  if (B.onInit) B.onInit(ctxObj);
+  const start = Q.has('reset') ? 0 : (S.at || 0); // تُقرأ قبل size() لأن التخطيط يعيد كتابة S.at
+  cur = 0; size();
+  if (start) goPage(start);
+  paintProgress();
+  window.BookAPI = { next, prev, goPage, state: S, reset() { localStorage.removeItem(KEY); location.reload(); }, setFocus(arr) { S.focus = arr; save(); location.reload(); } };
+  post('ready', { pages: pages.length, donePages: Object.keys(S.done) });
+})();

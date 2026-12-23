@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="author" content="إعداد: أ. آلاء أحمد أبو عمرة · إشراف: د. سليمان حرب">
+  <meta name="theme-color" content="#070E1C">
+  <title>غرفة عمليات المعلم | الدرع الرقمي</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .t-wrap{max-width:1280px;width:100%;min-width:0;margin:0 auto;padding:22px 18px 96px;position:relative;z-index:1;overflow-x:hidden}
+    #teacherDash,#tabContent,.t-tabs,.ingest-grid{min-width:0;max-width:100%}
+    .t-table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:12px}
+    .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:14px auto}
+    .keypad button{min-height:50px;font-family:var(--mono);font-size:1.15rem}
+    .t-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:18px;scrollbar-width:none}
+    .t-tabs::-webkit-scrollbar{display:none}
+    .t-tab{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--tx2);font-size:.88rem}
+    .t-tab.active{background:rgba(20,224,196,.14);border-color:var(--teal);color:var(--teal)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:18px}
+    .kpi-card{padding:16px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+    .kpi-card span{display:block;font-size:.82rem;color:var(--tx2)}
+    .kpi-card strong{display:block;font-size:1.55rem;font-family:var(--mono);color:var(--teal);margin-top:4px}
+    .t-table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:640px}
+    .t-table th{background:#112343;color:var(--teal);text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}
+    .t-table td{padding:9px 12px;border-bottom:1px solid rgba(34,52,90,.5)}
+    .t-table tr:hover td{background:rgba(20,224,196,.04)}
+    .hm-cell{text-align:center;font-family:var(--mono);font-weight:700;border-radius:6px;padding:4px 6px}
+    .drop-zone{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;background:var(--card2);cursor:pointer}
+    .drop-zone.hot{border-color:var(--teal);background:rgba(20,224,196,.08)}
+    .ingest-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-bottom:18px}
+    @media (max-width:860px){.ingest-grid{grid-template-columns:1fr}}
+    @media print{
+      .no-print,.t-tabs,.ingest-grid{display:none !important}
+      .t-wrap{padding:0;max-width:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-radar" aria-hidden="true"></div>
+  <header class="topbar no-print">
+    <div class="topbar-in">
+      <div class="brand">
+        <img src="icon.svg" alt="شعار الدرع الرقمي" class="brand-logo">
+        <div>
+          <span class="brand-name">غرفة عمليات المعلم · الدرع الرقمي</span>
+          <span class="brand-sub">إعداد: أ. آلاء أحمد أبو عمرة · إشراف: د. سليمان حرب · النسخة المحسنة</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <a href="index.html" class="btn btn-ghost" style="text-decoration:none">صفحة الطالب</a>
+        <button type="button" id="exportExcelBtn" class="btn btn-gold hidden">تصدير Excel</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="t-wrap" id="teacherMain">
+    <!-- شاشة الدخول -->
+    <section id="loginGate" class="card" style="max-width:460px;margin:24px auto;text-align:center">
+      <span class="kicker" style="justify-content:center">TEACHER COMMAND CENTER</span>
+      <h1 style="margin:8px 0 6px;font-size:1.5rem">غرفة عمليات المعلم</h1>
+      <p style="color:var(--tx2);margin:0 0 14px">أدخل رمز الدخول للوصول إلى تحليلات الطلاب والكتاب والتقارير</p>
+      <input id="pinInput" type="password" autocomplete="current-password" inputmode="numeric" class="text-input num" style="text-align:center;font-size:1.3rem;letter-spacing:4px" placeholder="•••••" aria-label="كلمة سر المعلم">
+      <div class="keypad" id="pinKeypad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="clear">مسح</button><button type="button" data-k="0">0</button><button type="button" data-k="enter" class="btn-primary">دخول</button>
+      </div>
+      <p id="pinError" role="alert" aria-live="polite" style="color:var(--coral);min-height:22px;margin:8px 0 0;font-weight:600"></p>
+    </section>
+
+    <!-- لوحة المعلم -->
+    <section id="teacherDash" class="hidden">
+      <div class="card ingest-grid no-print">
+        <div>
+          <span class="kicker">INGESTION · SEC6 CODES</span>
+          <h2 style="margin:4px 0 10px;font-size:1.15rem">استيراد رموز النتائج (رمز واحد أو عدة رموز)</h2>
+          <textarea id="codesInput" class="code-box" style="min-height:76px" placeholder="الصق رمزًا أو عدة رموز تبدأ بـ SEC6. هنا..."></textarea>
+          <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" id="importCodesBtn" class="btn btn-primary">استيراد الرموز</button>
+            <button type="button" id="loadDemoBtn" class="btn btn-gold">تحميل 24 طالبًا تجريبيًا</button>
+            <span id="ingestMsg" style="font-size:.86rem;color:var(--ok);font-weight:600"></span>
+          </div>
+        </div>
+        <div class="drop-zone" id="jsonDropZone" tabindex="0">
+          <strong style="color:var(--teal);display:block;margin-bottom:6px">إفلات ملفات النتائج (.json)</strong>
+          <p style="margin:0 0 10px;font-size:.85rem;color:var(--tx2)">اسحب ملفًا أو عدة ملفات هنا، أو اختر من جهازك</p>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" multiple class="hidden">
+          <button type="button" id="pickJsonBtn" class="btn btn-ghost">اختيار ملفات JSON</button>
+        </div>
+      </div>
+
+      <nav class="t-tabs no-print" id="teacherTabs" aria-label="تبويبات المعلم"></nav>
+      <div id="tabContent" class="card"></div>
+    </section>
+  </main>
+
+  <div id="studentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:780px">
+      <div class="sec-head">
+        <h2 id="smTitle" style="margin:0">بطاقة الطالب</h2>
+        <button type="button" id="closeSmBtn" class="icon-btn btn-ghost" aria-label="إغلاق بطاقة الطالب">✕</button>
+      </div>
+      <div id="smBody"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer no-print">
+    إعداد: أ. آلاء أحمد أبو عمرة · إشراف: د. سليمان حرب
+  </footer>
+
+  <script src="assets/vendor/lz-string.min.js"></script>
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/teacher.js"></script>
+</body>
+</html>

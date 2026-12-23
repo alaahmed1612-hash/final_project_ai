@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="shieldGrad" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14E0C4"/>
+      <stop offset="100%" stop-color="#0A7E74"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#13203A"/>
+      <stop offset="100%" stop-color="#070E1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bgGrad)"/>
+  <path d="M32 8L12 16.5V30.5C12 43.2 20.5 53.8 32 57C43.5 53.8 52 43.2 52 30.5V16.5L32 8Z" fill="#0B1426" stroke="url(#shieldGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M32 13L17 19.5V30C17 39.8 23.4 48.2 32 51C40.6 48.2 47 39.8 47 30V19.5L32 13Z" fill="rgba(20,224,196,0.08)" stroke="rgba(20,224,196,0.35)" stroke-width="1.2"/>
+  <rect x="24" y="29" width="16" height="12" rx="3" stroke="#14E0C4" stroke-width="2.2" fill="#0F1B33"/>
+  <path d="M27 29V25.5C27 22.7 29.2 20.5 32 20.5C34.8 20.5 37 22.7 37 25.5V29" stroke="#14E0C4" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="32" cy="35" r="2" fill="#F5C451"/>
+</svg>

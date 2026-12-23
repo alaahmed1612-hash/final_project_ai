@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="author" content="إعداد: أ. آلاء أحمد أبو عمرة · إشراف: د. سليمان حرب">
+  <meta name="theme-color" content="#070E1C">
+  <title>الدرع الرقمي | أمن وحماية المعلومات</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-radar" aria-hidden="true"></div>
+
+  <!-- المقدمة السينمائية -->
+  <section id="introOverlay" class="intro-overlay" aria-label="المقدمة السينمائية">
+    <div class="intro-card">
+      <div class="intro-scan" aria-hidden="true"></div>
+      <img src="icon.svg" alt="" class="intro-seal">
+      <span class="intro-tag">CLASSIFIED · FILE 06-2-3</span>
+      <h1 class="intro-title" data-decrypt="وكالة الدرع الرقمي">وكالة الدرع الرقمي</h1>
+      <p class="intro-sub">جاري فتح الملف السري للتدريب · أمن وحماية المعلومات</p>
+      <div class="intro-progress" aria-hidden="true"><i></i></div>
+      <p class="intro-sign">إعداد: أ. آلاء أحمد أبو عمرة · إشراف: د. سليمان حرب</p>
+      <button type="button" id="skipIntroBtn" class="btn btn-primary">فتح الملف الآن</button>
+    </div>
+  </section>
+
+  <!-- الشريط العلوي وخريطة الرحلة -->
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <img src="icon.svg" alt="شعار الدرع الرقمي" class="brand-logo">
+        <div>
+          <span class="brand-name">الدرع الرقمي</span>
+          <span class="brand-sub">أمن وحماية المعلومات – التكنولوجيا للصف السادس <span class="version-badge">النسخة المحسنة</span></span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <span class="stat-pill rank" id="hudRank" title="الرتبة الحالية">رتبة: متدرب</span>
+        <span class="stat-pill xp" id="hudXp" title="نقاط الخبرة"><span class="num">0</span> XP</span>
+        <button type="button" id="switchStudentBtn" class="btn-ghost switch-student-btn hidden" title="حفظ تقدمك وفتح التسجيل لطالب آخر">طالب جديد / تبديل الطالب</button>
+        <button type="button" id="soundBtn" class="icon-btn btn-ghost" aria-label="تشغيل أو إيقاف الصوت" title="الصوت">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" id="settingsBtn" class="icon-btn btn-ghost" aria-label="لوحة الإعدادات" title="الإعدادات">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="journey-bar" aria-label="خريطة الرحلة الحيّة">
+      <div class="journey-track" id="journeyTrack"></div>
+    </nav>
+  </header>
+
+  <!-- رسالة عودة الطالب إلى مكان وصوله -->
+  <div id="welcomeBack" class="welcome-back hidden" role="status" aria-live="polite"></div>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="app-main" id="appMain">
+    <div class="state-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>جاري تجهيز محطة العميل...</p>
+    </div>
+  </main>
+
+  <!-- الشخصية المرافقة حارس -->
+  <div class="mascot-dock" id="mascotDock" aria-live="polite">
+    <button type="button" id="mascotBtn" class="mascot-btn" aria-label="المساعد حارس">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 4L8 10.5V22.5C8 33 14.8 41.5 24 44C33.2 41.5 40 33 40 22.5V10.5L24 4Z" fill="#0B1426" stroke="#14E0C4" stroke-width="2.2"/>
+        <rect x="14" y="17" width="20" height="10" rx="5" fill="#071020" stroke="#22345A" stroke-width="1.5"/>
+        <circle cx="24" cy="22" r="3.5" fill="#14E0C4"/>
+        <circle cx="25" cy="21" r="1.2" fill="#FFFFFF"/>
+        <path d="M18 32C20 34 28 34 30 32" stroke="#3DDC97" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="mascot-bubble" id="mascotBubble">
+      <strong>حارس · مساعد الوكالة</strong>
+      <span id="mascotText">أهلًا بك يا بطل! اكتب اسمك واختر شخصيتك لنصدر بطاقة العميل.</span>
+    </div>
+  </div>
+
+  <!-- لوحة الإعدادات -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="sec-head">
+        <h2 id="settingsTitle" style="margin:0;font-size:1.3rem">لوحة الإعدادات</h2>
+        <button type="button" id="closeSettingsBtn" class="icon-btn btn-ghost" aria-label="إغلاق الإعدادات">✕</button>
+      </div>
+      <div class="setting-row">
+        <span>المظهر</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" data-set="theme" data-val="dark">ليلي</button>
+          <button type="button" class="seg-btn" data-set="theme" data-val="light">نهاري</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>حجم الخط</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" data-set="font" data-val="normal">عادي</button>
+          <button type="button" class="seg-btn" data-set="font" data-val="large">كبير</button>
+          <button type="button" class="seg-btn" data-set="font" data-val="xlarge">أكبر</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>تباعد مريح للقراءة</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" data-set="spacing" data-val="normal">عادي</button>
+          <button type="button" class="seg-btn" data-set="spacing" data-val="relaxed">مريح</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>تباين عالٍ</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" data-set="contrast" data-val="normal">عادي</button>
+          <button type="button" class="seg-btn" data-set="contrast" data-val="high">عالٍ</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>تقليل الحركة</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" data-set="motion" data-val="normal">مفعّلة</button>
+          <button type="button" class="seg-btn" data-set="motion" data-val="reduced">مخفّفة</button>
+        </div>
+      </div>
+      <div class="mt-18" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <button type="button" id="switchStudentBtn2" class="btn-ghost">طالب جديد / تبديل الطالب</button>
+        <button type="button" id="resetJourneyBtn" class="btn-ghost" style="color:var(--coral)">إعادة رحلة الطالب الحالي</button>
+        <a href="teacher.html" class="btn btn-ghost" style="text-decoration:none">غرفة عمليات المعلم</a>
+      </div>
+      <p style="color:var(--tx2);font-size:.86rem;margin:12px 0 0">تقدم كل طالب محفوظ باسمه على هذا الجهاز والمتصفح. تبديل الطالب لا يمسح تقدم أحد، وإعادة الرحلة تمسح تقدم الطالب الحالي فقط.</p>
+    </div>
+  </div>
+
+  <!-- التذييل الثابت -->
+  <footer class="site-footer">
+    إعداد: أ. آلاء أحمد أبو عمرة · إشراف: د. سليمان حرب · النسخة المحسنة
+  </footer>
+
+  <script src="assets/vendor/lz-string.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
