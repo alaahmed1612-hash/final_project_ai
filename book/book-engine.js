@@ -114,6 +114,7 @@
       const already = !!S.done[p.id];
       const T = (B.custom && B.custom[t.type]) || W[t.type];
       if (T) T(wrap, t, finish, fail, already, { p, sfx, toast, el, esc, shuffle, S, save, name, pages });
+      if (!['pwfactory', 'signup'].includes(t.type) && !wrap.querySelector(':scope > .task-msg')) msg(wrap, '', '');
     });
   }
   const msg = (box, txt, cls) => { let m = box.querySelector(':scope > .task-msg'); if (!m) { m = el('div', 'task-msg'); m.setAttribute('aria-live', 'polite'); box.appendChild(m); } m.className = 'task-msg ' + (cls || ''); m.textContent = txt; };
@@ -237,8 +238,14 @@
     const inner = el('div', 'pg-in split-in');
     const split = el('div', 'pg-split');
     const contentPane = el('div', 'pane pane-content');
-    contentPane.innerHTML = `<div class="pane-tag">الشرح</div><div class="kicker">${p.kicker || ''}<span class="focus-tag">${B.focusLabel || 'ركّز هنا'}</span><span class="done-mark">${B.doneLabel || '✓ أُنجزت'}</span></div>
-      <h2>${p.title}</h2>${p.html || '<p>اقرأ النشاط في الجهة المقابلة ونفّذه خطوة خطوة.</p>'}`;
+    contentPane.innerHTML = `<div class="pane-head"><span class="pane-tag">الشرح</span><span class="pane-summary"><span class="kicker">${p.kicker || ''}<span class="focus-tag">${B.focusLabel || 'ركّز هنا'}</span><span class="done-mark">${B.doneLabel || '✓ أُنجزت'}</span></span><strong>${p.title}</strong></span><button type="button" class="explain-toggle" aria-expanded="false">عرض الشرح</button></div>
+      <div class="pane-body"><h2>${p.title}</h2>${p.html || '<p>اقرأ النشاط في الجهة المقابلة ونفّذه خطوة خطوة.</p>'}</div>`;
+    const explainBtn = contentPane.querySelector('.explain-toggle');
+    explainBtn.onclick = () => {
+      const open = pg.classList.toggle('explain-open');
+      explainBtn.setAttribute('aria-expanded', String(open));
+      explainBtn.textContent = open ? 'إغلاق الشرح' : 'عرض الشرح';
+    };
     split.appendChild(contentPane);
     if (focus.includes(p.concept)) pg.classList.add('is-focus');
     if (p.task) {
@@ -319,6 +326,7 @@
     spread.insertBefore(sp, spread.firstChild); cur = to; sfx.flip();
     requestAnimationFrame(() => { sp.classList.remove('in-start'); if (old) { old.classList.add(dir === 'next' ? 'out-next' : 'out-prev'); setTimeout(() => old.remove(), RM ? 0 : 450); } });
     render();
+    pageEls.forEach(e => { e.classList.remove('explain-open'); const b = e.querySelector('.explain-toggle'); if (b) { b.setAttribute('aria-expanded', 'false'); b.textContent = 'عرض الشرح'; } });
     const sc = pageEls[cur].querySelector('.pane-task'); if (sc) sc.scrollTop = 0;
     const cc = pageEls[cur].querySelector('.pane-content'); if (cc) cc.scrollTop = 0;
     const pin = pageEls[cur].querySelector('.pg-in'); if (pin) pin.scrollTop = 0;

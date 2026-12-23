@@ -761,3 +761,53 @@ bdi.num,.num{white-space:nowrap}
   .bins-grid .c-bin:last-child:nth-child(3){grid-column:1/-1}
   .c-bin{height:154px;min-height:154px;max-height:154px}
 }
+
+/* ===== وضع تركيز الكتاب: كل ارتفاع الشاشة للصفحة والنشاط ===== */
+body:has(#bookIframe){height:100dvh;min-height:0;overflow:hidden}
+body:has(#bookIframe) .journey-bar,
+body:has(#bookIframe) .site-footer,
+body:has(#bookIframe) .mascot-dock,
+body:has(#bookIframe) #welcomeBack{display:none!important}
+body:has(#bookIframe) .topbar{flex:none}
+body:has(#bookIframe) .topbar-in{max-width:1340px;padding:5px 14px;flex-wrap:nowrap}
+body:has(#bookIframe) .brand-logo{width:32px;height:32px}
+body:has(#bookIframe) .brand-name{font-size:1.05rem}
+body:has(#bookIframe) .brand-sub{font-size:.7rem;line-height:1.35}
+body:has(#bookIframe) .stat-pill{min-height:34px;padding:3px 10px}
+body:has(#bookIframe) .icon-btn{width:38px;height:38px;min-width:38px;min-height:38px}
+body:has(#bookIframe) .switch-student-btn{min-height:38px;padding:6px 11px}
+body:has(#bookIframe) .app-main{flex:1 1 auto;min-height:0;max-width:1340px;padding:7px 12px 8px;display:flex;flex-direction:column}
+body:has(#bookIframe) .screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+body:has(#bookIframe) .sec-head{display:none}
+body:has(#bookIframe) .next-step{flex:none;flex-wrap:nowrap;margin:0 0 7px;padding:5px 9px 5px 12px;gap:10px;border-radius:12px}
+body:has(#bookIframe) .next-step p{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+body:has(#bookIframe) .next-step p br{display:none}
+body:has(#bookIframe) .next-step .progress-note{margin-inline-start:8px}
+body:has(#bookIframe) .next-step .btn{flex:none;min-height:36px;padding:6px 13px}
+body:has(#bookIframe) .book-frame-wrap{flex:1 1 auto;min-height:0;height:auto}
+@media(max-width:760px){
+  body:has(#bookIframe) .topbar-in{padding:5px 9px;gap:7px}
+  body:has(#bookIframe) .brand-sub,
+  body:has(#bookIframe) .stat-pill.rank,
+  body:has(#bookIframe) .switch-student-btn{display:none}
+  body:has(#bookIframe) .brand{gap:7px}
+  body:has(#bookIframe) .hud-actions{gap:5px;flex-wrap:nowrap}
+  body:has(#bookIframe) .stat-pill{padding-inline:8px;font-size:.8rem}
+  body:has(#bookIframe) .app-main{padding:6px 7px 7px}
+  body:has(#bookIframe) .next-step{padding:5px 7px;gap:7px}
+  body:has(#bookIframe) .next-step p{font-size:.88rem}
+  body:has(#bookIframe) .next-step .progress-note{display:none}
+  body:has(#bookIframe) .next-step .btn{padding-inline:9px;font-size:.88rem}
+}
+body:has(#bookIframe) .brand-sub{display:none}
+body:has(#bookIframe) .topbar-in{padding-block:3px}
+body:has(#bookIframe) .brand-logo{width:30px;height:30px}
+body:has(#bookIframe) .stat-pill{min-height:32px}
+body:has(#bookIframe) .icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+body:has(#bookIframe) .app-main{padding-block:5px 6px}
+body:has(#bookIframe) .next-step{padding-block:3px;margin-bottom:5px}
+body:has(#bookIframe) .next-step .btn{min-height:34px;padding-block:4px}
+@media(max-width:760px){
+  body:has(#bookIframe) .next-step .btn{width:auto;font-size:.84rem;padding-inline:8px}
+  body:has(#bookIframe) .next-step p{flex:1 1 auto;font-size:.84rem}
+}
