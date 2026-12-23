@@ -733,6 +733,8 @@ bdi.num,.num{white-space:nowrap}
 .switch-student-btn{min-height:44px;padding:8px 14px;border-radius:999px;font-size:.88rem;white-space:nowrap}
 .reg-notice{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.5);color:var(--tx);font-weight:600;line-height:1.7}
 .reg-hint{margin:8px 0 0;color:var(--tx2);font-size:.86rem;line-height:1.7}
+.pin-input{max-width:220px;min-height:52px;font-size:1.4rem;letter-spacing:.45em;text-align:center}
+@media (max-width:640px){.pin-input{max-width:100%;width:100%}}
 @media (max-width:640px){
   .welcome-back{margin-inline:12px;font-size:.95rem}
   .switch-student-btn{font-size:.84rem;padding:8px 12px}

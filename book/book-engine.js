@@ -46,7 +46,17 @@
   let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   if (Q.has('reset')) S = {};
   S.done = S.done || {}; S.time = S.time || {}; S.wrong = S.wrong || {}; S.resp = S.resp || {}; S.at = S.at || 0;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  let notifyTimer = null;
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    /* إشعار التطبيق الأم لجدولة مزامنة سحابية مجمّعة لحالة الكتاب */
+    if (window.parent && window.parent !== window && studentNorm) {
+      clearTimeout(notifyTimer);
+      notifyTimer = setTimeout(() => {
+        try { window.parent.postMessage({ source: 'book', type: 'book-state', student: studentNorm }, '*'); } catch (e) {}
+      }, 600);
+    }
+  };
   /* حفظ فوري عند إغلاق الرابط أو إخفاء الصفحة حتى لا تضيع آخر خطوة */
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });

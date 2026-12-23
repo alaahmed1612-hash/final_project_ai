@@ -30,6 +30,8 @@
   let sectionFilter = 'ALL';
   const direct = window.SEC6_DIRECT;
   const directEnabled = !!(direct && direct.isConfigured());
+  const progressSync = window.SEC6_PROGRESS;
+  let cloudProgress = null; // null = لم تُجلب بعد، false = غير مفعّلة بعد
 
   function loadStore() {
     try {
@@ -582,6 +584,48 @@
     });
   }
 
+
+  function stationLabelById(id) {
+    const st = ((window.SEC6_DATA && window.SEC6_DATA.stations) || []).find(s => s.id === id);
+    return st ? st.label : (id || '—');
+  }
+
+  function renderCloudProgress(boxEl) {
+    if (cloudProgress === false || cloudProgress === null) {
+      boxEl.innerHTML = '<p style="color:var(--tx2);line-height:1.8">حفظ التقدم عبر الأجهزة لم يُفعّل بعد في قاعدة البيانات. شغّلي ملف SQL الخاص بالمزامنة مرة واحدة في Supabase ثم حدّثي القائمة.</p>';
+      return;
+    }
+    if (!cloudProgress.length) {
+      boxEl.innerHTML = '<p style="color:var(--tx2)">لا يوجد تقدم سحابي محفوظ بعد. سيظهر هنا أول طالب يدخل باسمه ورقمه السري.</p>';
+      return;
+    }
+    boxEl.innerHTML = '<div style="overflow-x:auto"><table class="t-table"><thead><tr>' +
+      '<th>الطالب</th><th>الشعبة</th><th>وصل إلى</th><th>آخر تحديث</th><th>تصفير</th></tr></thead><tbody>' +
+      cloudProgress.map(r => '<tr>' +
+        '<td>' + escapeHtml(r.display_name || '') + '</td>' +
+        '<td><span class="num">' + escapeHtml(r.section || '') + '</span></td>' +
+        '<td>' + escapeHtml(stationLabelById(r.station)) + '</td>' +
+        '<td><span class="num">' + escapeHtml(r.updated_at ? new Date(r.updated_at).toLocaleString('ar') : '') + '</span></td>' +
+        '<td><button type="button" class="btn btn-ghost reset-progress-btn" data-id="' + escapeHtml(r.id) + '" data-name="' + escapeHtml(r.display_name || '') + '" style="min-height:36px;padding:4px 12px;color:var(--coral)">تصفير الملف</button></td>' +
+        '</tr>').join('') +
+      '</tbody></table></div>';
+    boxEl.querySelectorAll('.reset-progress-btn').forEach(b => {
+      b.addEventListener('click', async () => {
+        if (!window.confirm('تصفير ملف تقدم ' + b.dataset.name + '؟ سيُمسح تقدمه السحابي ويبدأ من جديد برقم سري جديد.')) return;
+        b.disabled = true;
+        try {
+          await progressSync.deleteTeacherProgress(b.dataset.id);
+          cloudProgress = cloudProgress.filter(r => r.id !== b.dataset.id);
+          renderCloudProgress(boxEl);
+          document.getElementById('setMsg').textContent = 'صُفّر ملف الطالب؛ يستطيع البدء برقم سري جديد.';
+        } catch (err) {
+          b.disabled = false;
+          document.getElementById('setMsg').textContent = err.message || 'تعذّر التصفير';
+        }
+      });
+    });
+  }
+
   function renderSettingsTab(box) {
     const session = directEnabled ? direct.loadTeacherSession() : null;
     box.innerHTML = `
@@ -592,7 +636,12 @@
           <button type="button" id="refreshDirectSettingsBtn" class="btn btn-primary">تحديث النتائج المباشرة</button>
           <button type="button" id="logoutTeacherBtn" class="btn btn-ghost">تسجيل الخروج</button>
           <button type="button" id="deleteAllDirectBtn" class="btn btn-ghost" style="color:var(--coral)">حذف كل النتائج المباشرة</button>
-        </div>` : `
+        </div>
+        <hr style="border-color:var(--line);margin:18px 0">
+        <h3 style="margin:0 0 8px">تقدم الطلاب المحفوظ سحابيًا (عبر الأجهزة)</h3>
+        <p style="color:var(--tx2);line-height:1.8;margin:0 0 10px">كل طالب يحفظ تقدمه باسمه ورقم سري من 4 أرقام يختاره. إذا نسي طالب رقمه، صفّري ملفه هنا فيبدأ من جديد برقم جديد (يُمسح تقدمه السحابي فقط).</p>
+        <button type="button" id="refreshCloudProgressBtn" class="btn btn-primary">عرض قائمة التقدم السحابي</button>
+        <div id="cloudProgressBox" style="margin-top:12px"></div>` : `
         <div class="field-group" style="max-width:360px">
           <label class="field-label" for="newPinInput">تغيير كلمة السر</label>
           <input id="newPinInput" class="text-input num" placeholder="أدخل كلمة السر الجديدة">
@@ -634,6 +683,22 @@
         document.getElementById('setMsg').textContent = err.message || 'تعذّر الحذف';
       }
     });
+    const cloudBtn = document.getElementById('refreshCloudProgressBtn');
+    if (cloudBtn) cloudBtn.addEventListener('click', async () => {
+      const boxEl = document.getElementById('cloudProgressBox');
+      boxEl.innerHTML = '<p style="color:var(--tx2)">جارٍ جلب القائمة…</p>';
+      try {
+        cloudProgress = progressSync ? await progressSync.fetchTeacherProgress() : false;
+      } catch (err) {
+        boxEl.innerHTML = '<p style="color:var(--coral)">' + escapeHtml(err.message || 'تعذّر جلب القائمة') + '</p>';
+        return;
+      }
+      renderCloudProgress(boxEl);
+    });
+    if (cloudProgress !== null) {
+      const boxEl = document.getElementById('cloudProgressBox');
+      if (boxEl) renderCloudProgress(boxEl);
+    }
     document.getElementById('backupBtn').addEventListener('click', () => {
       const backup = Object.assign({}, store, { records: allRecords() });
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });

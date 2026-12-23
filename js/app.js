@@ -233,6 +233,116 @@
       profileIndex.current = currentKey;
       saveIndex();
     } catch (_) {}
+    /* مزامنة سحابية مجمّعة بعد الحفظ المحلي، إن كان الطالب دخل برقمه السري */
+    if (window.SEC6_PROGRESS && currentKey) window.SEC6_PROGRESS.scheduleSave();
+  }
+
+  /* ===== مزامنة التقدم عبر الأجهزة (الاسم + رقم سري من 4 أرقام) =====
+     الحفظ المحلي يبقى الأساس الفوري؛ السحابة نسخة إضافية تسمح بالرجوع من
+     جهاز آخر. قبل تشغيل SQL أو عند انقطاع النت يستمر كل شيء محليًا بهدوء. */
+  const cloudMetaKey = norm => 'sec6.cloudMeta.' + encodeURIComponent(norm);
+  let cloudNote = '';
+
+  function readCloudMeta(norm) {
+    try {
+      const m = JSON.parse(localStorage.getItem(cloudMetaKey(norm)));
+      if (m && typeof m === 'object') return m;
+    } catch (_) {}
+    return { revision: 0, section: '', updatedAt: '' };
+  }
+
+  function writeCloudMeta(norm, revision, section, updatedAt) {
+    try {
+      localStorage.setItem(cloudMetaKey(norm), JSON.stringify({
+        revision: Number(revision) || 0,
+        section: section || '',
+        updatedAt: updatedAt || new Date().toISOString()
+      }));
+    } catch (_) {}
+  }
+
+  function buildCloudPayload() {
+    if (!currentKey) return null;
+    let bookState = null;
+    try {
+      const raw = localStorage.getItem(bookKeyFor(currentKey));
+      if (raw) bookState = JSON.parse(raw);
+    } catch (_) {}
+    const appState = JSON.parse(JSON.stringify(state));
+    delete appState.settings; // إعدادات الجهاز لا تنتقل بين الأجهزة
+    return { v: 1, app: appState, book: bookState, savedAtClient: new Date().toISOString() };
+  }
+
+  function restoreCloudPayload(payload, norm) {
+    if (!payload || !payload.app) return false;
+    const settings = state.settings;
+    state = mergeState(payload.app);
+    state.settings = settings;
+    currentKey = norm;
+    try {
+      if (payload.book && typeof payload.book === 'object') {
+        localStorage.setItem(bookKeyFor(norm), JSON.stringify(payload.book));
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  function attachCloudSync(norm, section, pin, revision) {
+    if (!window.SEC6_PROGRESS) return;
+    window.SEC6_PROGRESS.attach(
+      { norm, displayName: state.student.name, section },
+      pin,
+      revision,
+      {
+        payloadProvider: buildCloudPayload,
+        onSaved: (rev, updatedAt) => writeCloudMeta(norm, rev, section, updatedAt),
+        onConflict: (payload, rev, updatedAt) => {
+          /* تقدم أحدث من جهاز آخر: يُحمّل بدل الكتابة فوقه بصمت */
+          if (restoreCloudPayload(payload, norm)) {
+            writeCloudMeta(norm, rev, section, updatedAt);
+            saveStateLocalOnly();
+            applySettings();
+            updateHud();
+            renderJourney();
+            renderCurrentScreen();
+            showSyncNote('وجدنا تقدمًا أحدث لك من جهاز آخر، وتم تحميله. أكمل من وين وصلت هناك.');
+          }
+        },
+        onStatus: status => {
+          if (status === 'not-enabled') cloudNote = 'المزامنة السحابية لم تُفعّل بعد؛ تقدمك محفوظ على هذا الجهاز.';
+          else if (status === 'offline') cloudNote = 'لا اتصال الآن؛ تقدمك محفوظ على الجهاز وسيتزامن عند عودة النت.';
+          else if (status === 'wrong-pin') cloudNote = 'الرقم السري لا يطابق التقدم السحابي؛ لم يُكتب فوق أي تقدم.';
+          else if (status === 'locked') cloudNote = 'حُظر الدخول مؤقتًا لكثرة محاولات الرقم السري؛ جرّب بعد دقائق.';
+          else if (status === 'synced') cloudNote = '';
+        }
+      }
+    );
+  }
+
+  /* حفظ محلي فقط دون جدولة مزامنة (عند استعادة نسخة سحابية أحدث) */
+  function saveStateLocalOnly() {
+    if (!currentKey) return;
+    try {
+      localStorage.setItem(profileKey(currentKey), JSON.stringify(state));
+      profileIndex.students[currentKey] = {
+        name: state.student.name,
+        section: state.student.section,
+        updatedAt: new Date().toISOString()
+      };
+      profileIndex.current = currentKey;
+      saveIndex();
+    } catch (_) {}
+  }
+
+  function showSyncNote(text) {
+    const box = document.getElementById('welcomeBack');
+    if (!box) return;
+    box.innerHTML = '<span>' + escapeHtml(text) + '</span>' +
+      '<button type="button" class="welcome-close" aria-label="إغلاق التنبيه">✕</button>';
+    box.classList.remove('hidden');
+    box.querySelector('.welcome-close').addEventListener('click', () => box.classList.add('hidden'));
+    clearTimeout(welcomeTimer);
+    welcomeTimer = setTimeout(() => box.classList.add('hidden'), 9000);
   }
 
   /* حفظ فوري عند إغلاق الرابط أو إخفاء الصفحة حتى لا تضيع آخر خطوة */
@@ -263,6 +373,11 @@
   /* تبديل الطالب: يحفظ تقدم الحالي ويفتح التسجيل لطالب آخر دون مسح أي تقدم */
   function switchStudent() {
     saveState();
+    if (window.SEC6_PROGRESS) {
+      window.SEC6_PROGRESS.flush();
+      window.SEC6_PROGRESS.forgetPin();
+    }
+    cloudNote = '';
     currentKey = null;
     profileIndex.current = null;
     saveIndex();
@@ -584,6 +699,12 @@
       window.addEventListener('message', e => {
         const m = e.data;
         if (!m || m.source !== 'book') return;
+        if (m.type === 'book-state') {
+          if (window.SEC6_PROGRESS && currentKey && m.student === currentKey) {
+            window.SEC6_PROGRESS.scheduleSave();
+          }
+          return;
+        }
         if (m.type === 'ready' && Array.isArray(m.donePages)) {
           /* مزامنة مهام الكتاب المنجزة المحفوظة للطالب الحالي عند فتح الكتاب */
           m.donePages.forEach(pageId => {
@@ -1278,7 +1399,7 @@
               <input id="studentName" class="text-input" type="text" maxlength="40" autocomplete="name" aria-describedby="regError regNotice" aria-invalid="false"
                 placeholder="اكتب اسمك هنا..." value="${escapeHtml(state.student.name)}">
               <div id="regNotice" class="reg-notice hidden" role="status" aria-live="polite"></div>
-              <p class="reg-hint">تقدمك يُحفظ على هذا الجهاز باسمك. إذا أغلقت الرابط ورجعت، اكتب اسمك نفسه وستكمل من وين وقفت.</p>
+              <p class="reg-hint">اكتب اسمك الثنائي أو الثلاثي واختر رقمًا سريًا من 4 أرقام أول مرة، واحفظه. بعدها، من أي جهاز، اسمك وشعبتك ورقمك السري يرجّعوك لمكان وصولك.</p>
             </div>
 
             <div class="field-group">
@@ -1288,6 +1409,14 @@
                   `<button type="button" class="sec-pill ${state.student.section === sec ? 'active' : ''}" data-sec="${sec}">${sec}</button>`
                 ).join('')}
               </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="studentPin">الرقم السري (4 أرقام تختارها أنت)</label>
+              <input id="studentPin" class="text-input pin-input num" type="password" inputmode="numeric" pattern="[0-9]*"
+                maxlength="4" autocomplete="off" aria-describedby="regError pinHint" aria-invalid="false"
+                placeholder="••••" dir="ltr">
+              <p class="reg-hint" id="pinHint">لا تشارك رقمك السري مع أحد. إذا نسيته، اطلب من المعلمة تصفير ملفك.</p>
             </div>
 
             <div class="field-group">
@@ -1421,53 +1550,119 @@
       });
     });
 
-    document.getElementById('startMissionBtn').addEventListener('click', () => {
+    const pinInput = document.getElementById('studentPin');
+    pinInput.addEventListener('input', () => {
+      const clean = window.SEC6_PROGRESS ? window.SEC6_PROGRESS.normalizePin(pinInput.value) : pinInput.value.replace(/\D/g, '').slice(0, 4);
+      if (pinInput.value !== clean) pinInput.value = clean;
+      if (clean.length === 4) {
+        document.getElementById('regError').textContent = '';
+        pinInput.setAttribute('aria-invalid', 'false');
+      }
+    });
+
+    document.getElementById('startMissionBtn').addEventListener('click', async () => {
       const err = document.getElementById('regError');
-      const typed = nameInput.value.trim();
-      if (!typed || typed.length < 2) {
-        err.textContent = 'من فضلك اكتب اسمك أولًا لإصدار البطاقة.';
+      const startBtn = document.getElementById('startMissionBtn');
+      const typed = nameInput.value.trim().replace(/\s+/g, ' ');
+      const norm = normalizeName(typed);
+      const nameParts = norm.split(' ').filter(p => p.length >= 2);
+      if (nameParts.length < 2) {
+        err.textContent = 'اكتب اسمك الثنائي أو الثلاثي كاملًا، حتى لا يختلط تقدمك مع طالب آخر.';
         nameInput.setAttribute('aria-invalid', 'true');
-        sayMascot('اكتب اسمك أولًا حتى نعتمد بطاقتك الأمنية!', 'nudge');
+        sayMascot('اسمك الثنائي أو الثلاثي يحفظ تقدمك باسمك المميز!', 'nudge');
         nameInput.focus();
         return;
       }
-      const norm = normalizeName(typed);
+      const pin = window.SEC6_PROGRESS ? window.SEC6_PROGRESS.normalizePin(pinInput.value) : '';
+      if (!/^[0-9]{4}$/.test(pin)) {
+        err.textContent = 'اختر رقمًا سريًا من 4 أرقام واحفظه؛ به ترجع لتقدمك من أي جهاز.';
+        pinInput.setAttribute('aria-invalid', 'true');
+        pinInput.focus();
+        return;
+      }
       const chosenSection = state.student.section;
       const chosenAvatar = state.student.avatar;
       const chosenSettings = state.settings;
-      beep(740, 0.09);
-      if (matchedProfile && matchedNorm === norm) {
-        /* طالب عائد: نستعيد ملفه كاملًا ونرجع به لمكان وصوله */
-        state = matchedProfile;
-        currentKey = norm;
-        state.student.section = chosenSection;
-        state.student.avatar = chosenAvatar;
-        if (!state.completedStations.includes('register')) state.completedStations.push('register');
-        saveState();
-        applySettings();
-        updateHud();
-        renderJourney();
-        goStation(state.station && state.station !== 'register' ? state.station : 'diagnostic');
-        showWelcomeBack();
-        return;
+      const localProfile = (matchedProfile && matchedNorm === norm) ? matchedProfile : loadProfile(norm);
+      const meta = readCloudMeta(norm);
+      let chosenState = null;
+      let restoredFromCloud = false;
+      let cloudRevision = (meta.section === chosenSection) ? (Number(meta.revision) || 0) : 0;
+      let note = '';
+
+      startBtn.disabled = true;
+      startLabel.textContent = 'جارٍ التحقق من تقدمك…';
+      err.textContent = '';
+      try {
+        if (window.SEC6_PROGRESS && window.SEC6_PROGRESS.isConfigured()) {
+          const row = await window.SEC6_PROGRESS.loadProgress(norm, chosenSection, pin);
+          if (row.status === 'wrong_pin') {
+            err.textContent = 'الرقم السري غير صحيح لهذا الاسم والشعبة. تأكد منه وحاول مجددًا؛ لم يُمس أي تقدم. إذا نسيته اطلب من المعلمة تصفير ملفك.';
+            pinInput.setAttribute('aria-invalid', 'true');
+            pinInput.select();
+            return;
+          }
+          if (row.status === 'locked') {
+            err.textContent = 'حُظر الدخول مؤقتًا لكثرة محاولات الرقم السري. انتظر بضع دقائق ثم حاول برقمك الصحيح.';
+            return;
+          }
+          if (row.status === 'ok' && row.payload && row.payload.app) {
+            const serverRevision = Number(row.revision) || 0;
+            const pendingLocal = window.SEC6_PROGRESS.hasPendingFor(norm, chosenSection) && cloudRevision === serverRevision;
+            if (!localProfile || (serverRevision !== cloudRevision && !pendingLocal)) {
+              /* نسخة سحابية أحدث (أو جهاز جديد): تُستعاد كما هي مع حالة الكتاب */
+              if (restoreCloudPayload(row.payload, norm)) {
+                chosenState = state;
+                restoredFromCloud = true;
+              }
+            }
+            cloudRevision = serverRevision;
+            writeCloudMeta(norm, cloudRevision, chosenSection, row.updated_at || '');
+          } else if (row.status === 'not_found') {
+            cloudRevision = 0;
+            if (localProfile && hasProgress(localProfile)) {
+              note = 'وجدنا تقدمك على هذا الجهاز وسنرفعه لحسابك برقمك السري.';
+            }
+          } else if (row.status === 'not-enabled') {
+            note = 'المزامنة السحابية لم تُفعّل بعد؛ تقدمك محفوظ على هذا الجهاز باسمك ورقمك السري جاهز لتفعيلها.';
+          } else if (row.status === 'invalid-class') {
+            note = 'افتح رابط الصف الذي أعطتك إياه المعلمة لتفعيل الحفظ عبر الأجهزة؛ تقدمك محفوظ على هذا الجهاز الآن.';
+          } else {
+            note = 'لا اتصال الآن؛ ستدخل بتقدمك على هذا الجهاز وسيتزامن عند عودة النت.';
+          }
+        }
+      } finally {
+        startBtn.disabled = false;
+        startLabel.textContent = matchedProfile ? 'أكمل من وين وقفت' : 'اعتماد البطاقة وبدء الاختبار القبلي';
       }
-      /* طالب جديد: ملف مستقل باسمه، دون المساس بتقدم أي طالب آخر */
-      if (currentKey && norm !== currentKey) {
-        state = createDefaultState();
-        state.settings = chosenSettings;
+
+      beep(740, 0.09);
+      if (!chosenState) {
+        if (localProfile) {
+          chosenState = localProfile;
+        } else {
+          chosenState = createDefaultState();
+          chosenState.settings = chosenSettings;
+        }
+        state = chosenState;
+        currentKey = norm;
       }
       state.student.name = typed;
       state.student.section = chosenSection;
-      state.student.avatar = chosenAvatar;
-      currentKey = norm;
+      if (!restoredFromCloud) state.student.avatar = chosenAvatar;
       if (!state.completedStations.includes('register')) state.completedStations.push('register');
+      attachCloudSync(norm, chosenSection, pin, cloudRevision);
       saveState();
+      if (window.SEC6_PROGRESS) window.SEC6_PROGRESS.flush();
       applySettings();
       updateHud();
       renderJourney();
-      goStation('diagnostic');
+      const target = state.station && state.station !== 'register' ? state.station : 'diagnostic';
+      goStation(target);
+      if (restoredFromCloud || hasProgress(state)) showWelcomeBack();
+      if (note) setTimeout(() => showSyncNote(note), restoredFromCloud || hasProgress(state) ? 2500 : 0);
+      else if (cloudNote) setTimeout(() => showSyncNote(cloudNote), 2500);
     });
-
     refreshMatch();
   }
 
@@ -1526,20 +1721,32 @@
     const switchBtn2 = document.getElementById('switchStudentBtn2');
     if (switchBtn2) switchBtn2.addEventListener('click', () => { modal.classList.add('hidden'); switchStudent(); });
 
-    document.getElementById('resetJourneyBtn').addEventListener('click', () => {
+    document.getElementById('resetJourneyBtn').addEventListener('click', async () => {
       /* إعادة رحلة الطالب الحالي فقط، دون مسح تقدم بقية الطلاب على الجهاز */
       const who = state.student.name || 'الطالب الحالي';
-      if (!window.confirm('إعادة رحلة ' + who + ' من الصفر؟ سيُمسح تقدمه هو فقط، ولن يتأثر تقدم بقية الطلاب على هذا الجهاز.')) return;
+      if (!window.confirm('إعادة رحلة ' + who + ' من الصفر؟ سيُمسح تقدمه هو فقط على هذا الجهاز وعلى السحابة، ولن يتأثر تقدم بقية الطلاب.')) return;
       if (currentKey) {
+        const norm = currentKey;
+        const section = state.student.section;
+        const pin = window.SEC6_PROGRESS ? window.SEC6_PROGRESS.sessionPin(norm, section) : '';
+        if (pin && window.SEC6_PROGRESS.isConfigured()) {
+          const row = await window.SEC6_PROGRESS.deleteProgress(norm, section, pin);
+          if (row.status !== 'ok' && row.status !== 'not_found' && row.status !== 'not-enabled') {
+            window.alert('تعذّر حذف النسخة السحابية الآن، فقد يرجع تقدمك عند الدخول برقمك السري. تأكد من النت وحاول مجددًا، أو اطلب من المعلمة تصفير ملفك.');
+          }
+        }
         try {
-          localStorage.removeItem(profileKey(currentKey));
-          localStorage.removeItem(bookKeyFor(currentKey));
+          localStorage.removeItem(profileKey(norm));
+          localStorage.removeItem(bookKeyFor(norm));
+          localStorage.removeItem(cloudMetaKey(norm));
         } catch (_) {}
-        delete profileIndex.students[currentKey];
+        delete profileIndex.students[norm];
         currentKey = null;
         profileIndex.current = null;
         saveIndex();
       }
+      if (window.SEC6_PROGRESS) window.SEC6_PROGRESS.forgetPin();
+      cloudNote = '';
       const settings = state.settings;
       state = createDefaultState();
       state.settings = settings;
@@ -1554,6 +1761,16 @@
     });
 
     if (resumedStudent) showWelcomeBack();
+    /* إعادة تحميل نفس التبويب: الرقم السري في الجلسة يعيد ربط المزامنة */
+    if (currentKey && window.SEC6_PROGRESS) {
+      const pin = window.SEC6_PROGRESS.sessionPin(currentKey, state.student.section);
+      if (pin) {
+        const meta = readCloudMeta(currentKey);
+        attachCloudSync(currentKey, state.student.section, pin,
+          meta.section === state.student.section ? (Number(meta.revision) || 0) : 0);
+        if (window.SEC6_PROGRESS.hasPending()) window.SEC6_PROGRESS.flush();
+      }
+    }
 
     document.getElementById('mascotBtn').addEventListener('click', () => {
       document.getElementById('mascotBubble').classList.toggle('hidden');
@@ -1564,6 +1781,8 @@
     getState: () => state,
     getCurrentKey: () => currentKey,
     normalizeName,
+    readCloudMeta,
+    buildCloudPayload,
     switchStudent,
     saveState,
     goStation,
