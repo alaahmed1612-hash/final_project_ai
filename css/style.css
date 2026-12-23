@@ -811,3 +811,17 @@ body:has(#bookIframe) .next-step .btn{min-height:34px;padding-block:4px}
   body:has(#bookIframe) .next-step .btn{width:auto;font-size:.84rem;padding-inline:8px}
   body:has(#bookIframe) .next-step p{flex:1 1 auto;font-size:.84rem}
 }
+
+/* الإرسال المباشر للنتيجة النهائية + طي رمز الاحتياط */
+.direct-result-status{margin:0 0 14px;padding:14px 16px;border-radius:14px;background:rgba(20,224,196,.08);border:1px solid rgba(20,224,196,.38);line-height:1.8}
+.direct-result-status strong{display:block;font-size:1.05rem}
+.direct-result-status.waiting{background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.5)}
+.direct-result-status.disabled{background:var(--card2);border-color:var(--line)}
+.direct-code-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.direct-code-row .text-input{flex:1 1 220px;min-height:46px}
+.result-code-details{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card2)}
+.result-code-details summary{cursor:pointer;font-weight:700;color:var(--teal);min-height:44px;display:flex;align-items:center}
+.result-code-details .code-box{margin-top:10px;max-height:150px}
+.teacher-direct-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px;padding:12px 14px;border:1px solid rgba(20,224,196,.38);border-radius:14px;background:rgba(20,224,196,.07)}
+.teacher-login-fields{display:grid;gap:10px;text-align:right;margin-top:14px}
+.teacher-login-fields .text-input{min-height:48px}

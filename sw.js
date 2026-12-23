@@ -1,5 +1,5 @@
 /* الدرع الرقمي - Service Worker للعمل دون اتصال */
-const CACHE = 'sec6-improved-github-v5';
+const CACHE = 'sec6-improved-github-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './css/style.css',
   './js/data.js',
   './js/engine.js',
+  './js/supabase-config.js',
+  './js/direct-results.js',
   './js/app.js',
   './js/teacher.js',
   './assets/vendor/lz-string.min.js',

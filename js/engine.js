@@ -522,8 +522,112 @@
     return { score, totalCorrect, total: answers.length, conceptScores, weakConcepts, startLevel };
   }
 
+  /* رمز احتياط مختصر: يحوّل الحمولة المختصرة v2 إلى صفوف قصيرة قبل الضغط،
+     ويعيد فكّه إلى الشكل نفسه الذي تفهمه صفحة المعلم. الرموز القديمة تبقى مقروءة. */
+  function conceptNum(c) { return /^C[1-6]$/.test(String(c || '')) ? Number(c.slice(1)) : 0; }
+  function conceptName(n) { return n >= 1 && n <= 6 ? 'C' + n : ''; }
+  function conceptArray(scores) { return [1,2,3,4,5,6].map(n => Number((scores || {})['C' + n] || 0)); }
+  function conceptObject(values) {
+    const out = {};
+    [1,2,3,4,5,6].forEach((n, i) => { out['C' + n] = Number((values || [])[i] || 0); });
+    return out;
+  }
+  function compactAnswers(answers) {
+    const conf = { sure: 1, unsure: 2, guess: 3 };
+    return (answers || []).map(a => [
+      a.id, conceptNum(a.concept), a.correct ? 1 : 0,
+      Number(a.seconds || 0), Number(a.hintsUsed || 0), conf[a.confidence] || 0
+    ]);
+  }
+  function expandAnswers(rows) {
+    const conf = [null, 'sure', 'unsure', 'guess'];
+    return (rows || []).map(r => {
+      const a = {
+        id: r[0], concept: conceptName(r[1]) || 'C1', correct: !!r[2],
+        seconds: Number(r[3] || 0), hintsUsed: Number(r[4] || 0)
+      };
+      if (conf[r[5]]) a.confidence = conf[r[5]];
+      return a;
+    });
+  }
+  function epochSeconds(value) {
+    const t = new Date(value || Date.now()).getTime();
+    return Number.isNaN(t) ? Math.floor(Date.now() / 1000) : Math.floor(t / 1000);
+  }
+  function isoFromEpoch(value) { return new Date(Number(value || 0) * 1000).toISOString(); }
+
+  function compactPayload(p) {
+    if (!p || p.v !== 2) return p;
+    const pages = [];
+    for (let page = 1; page <= 14; page++) {
+      const src = (p.book && p.book.pages && p.book.pages[String(page)]) || {};
+      pages.push([conceptNum(src.concept), Number(src.seconds || 0), Number(src.wrong || 0)]);
+    }
+    return {
+      v: 3,
+      i: p.id, n: p.name, s: p.section, d: p.device,
+      a: epochSeconds(p.startedAt), f: epochSeconds(p.finishedAt),
+      x: p.xp, r: p.rank, b: p.badges, c: p.certId,
+      g: [
+        p.diag.done ? 1 : 0, p.diag.score, p.diag.startLevel,
+        (p.diag.weakConcepts || []).map(conceptNum),
+        conceptArray(p.diag.conceptScores), compactAnswers(p.diag.answers)
+      ],
+      k: [p.book.done ? 1 : 0, p.book.totalSeconds, p.book.wrong, pages, p.book.texts || {}],
+      l: [
+        p.levels.currentLevel,
+        (p.levels.history || []).map(h => [h.level, h.correct, h.total]),
+        compactAnswers(p.levels.answers),
+        (p.levels.remedialShown || []).map(conceptNum)
+      ],
+      m: [
+        p.mastery.bestScore, p.mastery.lastScore, conceptArray(p.mastery.conceptScores),
+        (p.mastery.attempts || []).map(a => [
+          a.score, conceptArray(a.conceptScores), compactAnswers(a.answers), epochSeconds(a.at)
+        ])
+      ]
+    };
+  }
+
+  function expandPayload(p) {
+    if (!p || p.v !== 3) return p;
+    const pages = {};
+    (p.k[3] || []).forEach((row, idx) => {
+      pages[String(idx + 1)] = {
+        concept: conceptName(row[0]), seconds: Number(row[1] || 0), wrong: Number(row[2] || 0)
+      };
+    });
+    return {
+      v: 2,
+      id: p.i, name: p.n, section: p.s, device: p.d,
+      startedAt: isoFromEpoch(p.a), finishedAt: isoFromEpoch(p.f),
+      xp: p.x, rank: p.r, badges: p.b || [], certId: p.c,
+      diag: {
+        done: !!p.g[0], score: p.g[1], startLevel: p.g[2],
+        weakConcepts: (p.g[3] || []).map(conceptName).filter(Boolean),
+        conceptScores: conceptObject(p.g[4]), answers: expandAnswers(p.g[5])
+      },
+      book: {
+        done: !!p.k[0], totalSeconds: p.k[1], wrong: p.k[2], pages, texts: p.k[4] || {}
+      },
+      levels: {
+        currentLevel: p.l[0],
+        history: (p.l[1] || []).map(h => ({ level: h[0], correct: h[1], total: h[2] })),
+        answers: expandAnswers(p.l[2]),
+        remedialShown: (p.l[3] || []).map(conceptName).filter(Boolean)
+      },
+      mastery: {
+        bestScore: p.m[0], lastScore: p.m[1], conceptScores: conceptObject(p.m[2]),
+        attempts: (p.m[3] || []).map(a => ({
+          score: a[0], conceptScores: conceptObject(a[1]),
+          answers: expandAnswers(a[2]), at: isoFromEpoch(a[3])
+        }))
+      }
+    };
+  }
+
   function encodeResultCode(payload) {
-    const json = JSON.stringify(payload);
+    const json = JSON.stringify(compactPayload(payload));
     if (window.LZString && window.LZString.compressToEncodedURIComponent) {
       return D.prefix + window.LZString.compressToEncodedURIComponent(json);
     }
@@ -537,9 +641,9 @@
     try {
       if (window.LZString && window.LZString.decompressFromEncodedURIComponent) {
         const s = window.LZString.decompressFromEncodedURIComponent(body);
-        if (s) return JSON.parse(s);
+        if (s) return expandPayload(JSON.parse(s));
       }
-      return JSON.parse(decodeURIComponent(escape(atob(body))));
+      return expandPayload(JSON.parse(decodeURIComponent(escape(atob(body)))));
     } catch (_) {
       return null;
     }

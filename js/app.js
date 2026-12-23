@@ -1055,7 +1055,7 @@
 
   function buildStudentPayload() {
     const lastAttempt = state.mastery.attempts[state.mastery.attempts.length - 1] || { score: 0, conceptScores: {} };
-    return {
+    const fullPayload = {
       v: 1,
       id: state.student.agentCode,
       name: state.student.name,
@@ -1073,6 +1073,50 @@
       levels: state.levels,
       mastery: { bestScore: state.mastery.bestScore, lastScore: lastAttempt.score, conceptScores: lastAttempt.conceptScores, attempts: state.mastery.attempts }
     };
+    /* الحمولة المختصرة نفسها للإرسال المباشر ورمز الاحتياط وملف JSON:
+       تحافظ على تحليلات المعلم وتحذف البيانات الخام غير المستعملة. */
+    return window.SEC6_DIRECT ? window.SEC6_DIRECT.minimizePayload(fullPayload) : fullPayload;
+  }
+
+  function directStatusHtml(status) {
+    const direct = window.SEC6_DIRECT;
+    if (!direct || !direct.isConfigured()) {
+      return `<div class="direct-result-status disabled" role="status">
+        <strong>رمز الاحتياط جاهز</strong>
+        <span>الإرسال المباشر غير مفعّل بعد. انسخ رمز النتيجة من الأسفل وأرسله إلى معلمتك عند طلبها.</span>
+      </div>`;
+    }
+    if (status && status.state === 'sent') {
+      return `<div class="direct-result-status" role="status">
+        <strong>وصلت نتيجتك للمعلمة ✓</strong>
+        <span>الرمز المرجعي: <bdi class="num">${escapeHtml(status.referenceCode || '')}</bdi></span>
+      </div>`;
+    }
+    if (status && status.state === 'needs-class-code') {
+      return `<div class="direct-result-status waiting" role="status">
+        <strong>لم تُرسل نتيجتك بعد</strong>
+        <span>اكتب رمز الفصل الذي أعطتك إياه المعلمة، وستُرسل النتيجة النهائية مباشرة.</span>
+        <div class="direct-code-row">
+          <input id="classCodeInput" class="text-input num" type="text" autocomplete="off" autocapitalize="characters" placeholder="رمز الفصل" aria-label="رمز الفصل">
+          <button type="button" id="sendDirectBtn" class="btn btn-primary">إرسال النتيجة للمعلمة</button>
+        </div>
+      </div>`;
+    }
+    if (status && status.state === 'waiting') {
+      const rejected = status.lastError === 'rejected';
+      return `<div class="direct-result-status waiting" role="status">
+        <strong>لم تُرسل نتيجتك بعد</strong>
+        <span>${rejected ? 'تأكد من رمز الفصل ثم حاول من جديد.' : 'نتيجتك محفوظة على جهازك وستُرسل تلقائيًا عند عودة الإنترنت وفتح الموقع.'}</span>
+        <div class="direct-code-row">
+          <input id="classCodeInput" class="text-input num" type="text" autocomplete="off" autocapitalize="characters" placeholder="رمز الفصل" aria-label="رمز الفصل" value="${escapeHtml(direct.getClassCode())}">
+          <button type="button" id="sendDirectBtn" class="btn btn-primary">حاول الإرسال الآن</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="direct-result-status" role="status">
+      <strong>جارٍ إرسال نتيجتك للمعلمة…</strong>
+      <span>انتظر لحظة حتى تظهر رسالة الوصول.</span>
+    </div>`;
   }
 
   function renderEndScreen(main) {
@@ -1143,17 +1187,50 @@
               <button type="button" id="dlJsonBtn" class="btn btn-ghost">تحميل ملف النتيجة (.json)</button>
             </div>
           </div>
-          <p style="color:var(--tx2);margin:0 0 10px">انسخ هذا الرمز وأرسله إلى معلمك ليدرجه في غرفة عمليات المعلم:</p>
-          <textarea id="resultCodeBox" class="code-box" readonly aria-label="رمز النتيجة">${resultCode}</textarea>
-          <div class="mt-12" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-            <button type="button" id="copyCodeBtn" class="btn btn-primary">نسخ رمز النتيجة</button>
-            <span id="copyStatus" style="color:var(--ok);font-weight:700"></span>
-          </div>
+          <div id="directResultStatus">${directStatusHtml(window.SEC6_DIRECT ? window.SEC6_DIRECT.statusForCertificate(payload.certId) : { state: 'disabled' })}</div>
+          <details class="result-code-details">
+            <summary>رمز النتيجة الاحتياطي (عند الحاجة فقط)</summary>
+            <p style="color:var(--tx2);margin:8px 0 0">إذا لم تصل النتيجة مباشرة، انسخ هذا الرمز وأرسله إلى معلمتك ليدرج في غرفة عمليات المعلم. لا تنشره علنًا.</p>
+            <textarea id="resultCodeBox" class="code-box" readonly aria-label="رمز النتيجة الاحتياطي">${resultCode}</textarea>
+            <div class="mt-12" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <button type="button" id="copyCodeBtn" class="btn btn-primary">نسخ رمز النتيجة</button>
+              <span id="copyStatus" style="color:var(--ok);font-weight:700"></span>
+            </div>
+          </details>
         </div>
       </section>
     `;
 
     document.getElementById('printCertBtn').addEventListener('click', () => window.print());
+
+    const direct = window.SEC6_DIRECT;
+    const paintDirectStatus = status => {
+      const box = document.getElementById('directResultStatus');
+      if (!box) return;
+      box.innerHTML = directStatusHtml(status);
+      const sendBtn = document.getElementById('sendDirectBtn');
+      if (sendBtn) {
+        sendBtn.addEventListener('click', () => {
+          const input = document.getElementById('classCodeInput');
+          const code = direct.setClassCode(input ? input.value : '');
+          const next = direct.enqueueFinalResult(payload, code);
+          paintDirectStatus(next.state === 'queued' ? { state: 'sending' } : next);
+          direct.flushQueue();
+        });
+      }
+    };
+    if (direct && direct.isConfigured() && state.mastery.done && !isDemo) {
+      if (window.__sec6DirectStatusHandler) window.removeEventListener('sec6-direct-status', window.__sec6DirectStatusHandler);
+      window.__sec6DirectStatusHandler = event => {
+        if (event.detail && event.detail.certId === payload.certId) paintDirectStatus(event.detail);
+      };
+      window.addEventListener('sec6-direct-status', window.__sec6DirectStatusHandler);
+      const queued = direct.enqueueFinalResult(payload, direct.getClassCode());
+      paintDirectStatus(queued.state === 'queued' ? { state: 'sending' } : queued);
+    } else {
+      paintDirectStatus({ state: 'disabled' });
+    }
+
     document.getElementById('copyCodeBtn').addEventListener('click', async () => {
       const box = document.getElementById('resultCodeBox');
       try {

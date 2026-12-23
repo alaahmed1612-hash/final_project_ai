@@ -23,9 +23,13 @@
   ];
 
   let store = loadStore();
+  let directRecords = [];
+  let directMessage = '';
   let activeTab = 'overview';
   let searchQuery = '';
   let sectionFilter = 'ALL';
+  const direct = window.SEC6_DIRECT;
+  const directEnabled = !!(direct && direct.isConfigured());
 
   function loadStore() {
     try {
@@ -56,9 +60,19 @@
     return true;
   }
 
+  function allRecords() {
+    const bySubmission = {};
+    /* المحلي أولًا ثم المباشر، حتى تظهر بيانات المرجع والحذف عند التطابق. */
+    store.records.concat(directRecords).forEach(r => {
+      const sig = (r.certId || '') + '|' + (r.finishedAt || '');
+      bySubmission[sig] = r;
+    });
+    return Object.values(bySubmission);
+  }
+
   function getLatestStudents() {
     const map = {};
-    store.records.forEach(r => {
+    allRecords().forEach(r => {
       const k = (r.name || '').trim() + '|' + (r.section || '');
       if (!map[k] || new Date(r.finishedAt || 0) >= new Date(map[k].finishedAt || 0)) {
         map[k] = r;
@@ -185,7 +199,7 @@
     if (!students.length && !['editor', 'settings'].includes(activeTab)) {
       box.innerHTML = `<div class="state-box">
         <p style="margin:0 0 10px">لا توجد بيانات طلاب بعد.</p>
-        <p style="color:var(--tx2);margin:0">الصق رموز النتائج (SEC6.) أو أسقط ملفات .json أو اضغط «تحميل 24 طالبًا تجريبيًا».</p>
+        <p style="color:var(--tx2);margin:0">${directEnabled ? 'النتائج النهائية المباشرة ستظهر هنا بعد وصولها. يمكنك أيضًا استيراد رمز احتياطي أو ملف .json.' : 'الصق رموز النتائج (SEC6.) أو أسقط ملفات .json أو اضغط «تحميل 24 طالبًا تجريبيًا».'}</p>
       </div>`;
       return;
     }
@@ -458,7 +472,7 @@
       </div>
       <div class="t-table-wrap">
         <table class="t-table">
-          <thead><tr><th>الطالب</th><th>الشعبة</th><th>القبلي</th><th>الإتقان</th><th>الرتبة</th><th>نقاط الخبرة</th><th>عرض</th></tr></thead>
+          <thead><tr><th>الطالب</th><th>الشعبة</th><th>القبلي</th><th>الإتقان</th><th>الرتبة</th><th>نقاط الخبرة</th><th>المصدر</th><th>عرض</th></tr></thead>
           <tbody>
             ${filtered.map((s, idx) => `<tr>
               <td>${escapeHtml(s.name)}</td>
@@ -467,7 +481,9 @@
               <td class="num">${s.mastery ? s.mastery.bestScore : 0}%</td>
               <td>${(D.ranks[s.rank] && D.ranks[s.rank].title) || 'متدرب'}</td>
               <td class="num">${s.xp || 0}</td>
-              <td><button type="button" class="btn btn-ghost view-stu-btn" data-idx="${idx}" style="min-height:36px;padding:4px 12px">البطاقة</button></td>
+              <td>${s._source === 'direct' ? 'مباشر' : 'مستورد'}</td>
+              <td style="white-space:nowrap"><button type="button" class="btn btn-ghost view-stu-btn" data-idx="${idx}" style="min-height:36px;padding:4px 12px">البطاقة</button>
+              <button type="button" class="btn btn-ghost delete-stu-btn" data-idx="${idx}" style="min-height:36px;padding:4px 12px;color:var(--coral)">حذف</button></td>
             </tr>`).join('')}
           </tbody>
         </table>
@@ -478,6 +494,25 @@
     box.querySelectorAll('.view-stu-btn').forEach(b => {
       b.addEventListener('click', () => openStudentModal(filtered[Number(b.dataset.idx)]));
     });
+    box.querySelectorAll('.delete-stu-btn').forEach(b => {
+      b.addEventListener('click', async () => {
+        const rec = filtered[Number(b.dataset.idx)];
+        if (!rec || !window.confirm('حذف نتيجة ' + rec.name + ' نهائيًا؟')) return;
+        try {
+          if (rec._directId) {
+            await direct.deleteTeacherResult(rec._directId);
+            directRecords = directRecords.filter(r => r._directId !== rec._directId);
+            directMessage = 'حُذفت النتيجة المباشرة من قاعدة البيانات.';
+          }
+          store.records = store.records.filter(r => !((r.certId || '') === (rec.certId || '') && (r.finishedAt || '') === (rec.finishedAt || '')));
+          saveStore();
+          renderDirectBar();
+          renderActiveTab();
+        } catch (err) {
+          window.alert(err.message || 'تعذّر الحذف');
+        }
+      });
+    });
   }
 
   function openStudentModal(s) {
@@ -486,7 +521,7 @@
     document.getElementById('smBody').innerHTML = `
       <p>الشعبة: <strong class="num">${s.section}</strong> · الجهاز: <strong>${s.device || 'حاسوب'}</strong> · الشهادة: <strong class="num">${s.certId}</strong></p>
       <p>القبلي: <strong class="num">${s.diag ? s.diag.score : 0}%</strong> · الإتقان: <strong class="num">${s.mastery ? s.mastery.bestScore : 0}%</strong> · XP: <strong class="num">${s.xp || 0}</strong></p>
-      <p>الأوسمة: ${(s.badges || []).length} من 6</p>
+      <p>الأوسمة: ${(s.badges || []).length} من 6${s._referenceCode ? ' · المرجع المباشر: <strong class="num">' + escapeHtml(s._referenceCode) + '</strong>' : ''}</p>
     `;
     m.classList.remove('hidden');
   }
@@ -548,29 +583,60 @@
   }
 
   function renderSettingsTab(box) {
+    const session = directEnabled ? direct.loadTeacherSession() : null;
     box.innerHTML = `
       <h2 style="margin:0 0 14px">إعدادات المعلم</h2>
-      <div class="field-group" style="max-width:360px">
-        <label class="field-label" for="newPinInput">تغيير كلمة السر</label>
-        <input id="newPinInput" class="text-input num" placeholder="أدخل كلمة السر الجديدة">
-        <button type="button" id="savePinBtn" class="btn btn-primary mt-12">حفظ كلمة السر</button>
-      </div>
+      ${directEnabled ? `
+        <p style="color:var(--tx2);line-height:1.8">الإرسال المباشر مفعّل. الدخول هنا بحساب المعلمة الحقيقي${session && session.email ? ' (<bdi class="num">' + escapeHtml(session.email) + '</bdi>)' : ''}، ولا يُستخدم رمز الواجهة القديم.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" id="refreshDirectSettingsBtn" class="btn btn-primary">تحديث النتائج المباشرة</button>
+          <button type="button" id="logoutTeacherBtn" class="btn btn-ghost">تسجيل الخروج</button>
+          <button type="button" id="deleteAllDirectBtn" class="btn btn-ghost" style="color:var(--coral)">حذف كل النتائج المباشرة</button>
+        </div>` : `
+        <div class="field-group" style="max-width:360px">
+          <label class="field-label" for="newPinInput">تغيير كلمة السر</label>
+          <input id="newPinInput" class="text-input num" placeholder="أدخل كلمة السر الجديدة">
+          <button type="button" id="savePinBtn" class="btn btn-primary mt-12">حفظ كلمة السر</button>
+        </div>`}
       <hr style="border-color:var(--line);margin:18px 0">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="button" id="backupBtn" class="btn btn-ghost">نسخ احتياطي للبيانات (.json)</button>
-        <button type="button" id="wipeBtn" class="btn btn-ghost" style="color:var(--coral)">إعادة ضبط بيانات المعلم</button>
+        <button type="button" id="wipeBtn" class="btn btn-ghost" style="color:var(--coral)">مسح السجلات المحلية فقط</button>
       </div>
       <p id="setMsg" style="color:var(--ok);margin-top:10px"></p>
     `;
-    document.getElementById('savePinBtn').addEventListener('click', () => {
+    const savePinBtn = document.getElementById('savePinBtn');
+    if (savePinBtn) savePinBtn.addEventListener('click', () => {
       const v = normalizeDigits(document.getElementById('newPinInput').value);
       if (v.length >= 4) {
         localStorage.setItem(PASS_KEY, v);
         document.getElementById('setMsg').textContent = 'تم تحديث كلمة السر ✓';
       }
     });
+    const refreshBtn = document.getElementById('refreshDirectSettingsBtn');
+    if (refreshBtn) refreshBtn.addEventListener('click', async () => {
+      await refreshDirectResults();
+      renderActiveTab();
+    });
+    const logoutBtn = document.getElementById('logoutTeacherBtn');
+    if (logoutBtn) logoutBtn.addEventListener('click', logoutTeacher);
+    const deleteAllBtn = document.getElementById('deleteAllDirectBtn');
+    if (deleteAllBtn) deleteAllBtn.addEventListener('click', async () => {
+      if (!directRecords.length) { document.getElementById('setMsg').textContent = 'لا توجد نتائج مباشرة لحذفها.'; return; }
+      if (!window.confirm('حذف كل النتائج المباشرة الظاهرة نهائيًا من قاعدة البيانات؟')) return;
+      try {
+        for (const rec of directRecords.slice()) await direct.deleteTeacherResult(rec._directId);
+        directRecords = [];
+        directMessage = 'حُذفت كل النتائج المباشرة من قاعدة البيانات.';
+        renderDirectBar();
+        renderActiveTab();
+      } catch (err) {
+        document.getElementById('setMsg').textContent = err.message || 'تعذّر الحذف';
+      }
+    });
     document.getElementById('backupBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const backup = Object.assign({}, store, { records: allRecords() });
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'SEC6_teacher_backup.json';
@@ -622,29 +688,110 @@
     return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
+  function renderDirectBar() {
+    const bar = document.getElementById('teacherDirectBar');
+    if (!bar) return;
+    if (!directEnabled) { bar.classList.add('hidden'); return; }
+    const session = direct.loadTeacherSession();
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <span><strong>النتائج المباشرة:</strong> <span class="num">${directRecords.length}</span> نتيجة${session && session.email ? ' · <bdi class="num">' + escapeHtml(session.email) + '</bdi>' : ''}${directMessage ? ' · ' + escapeHtml(directMessage) : ''}</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="refreshDirectBtn" class="btn btn-primary">تحديث النتائج</button>
+        <button type="button" id="logoutDirectBtn" class="btn btn-ghost">تسجيل الخروج</button>
+      </span>`;
+    document.getElementById('refreshDirectBtn').addEventListener('click', async () => {
+      await refreshDirectResults();
+      renderActiveTab();
+    });
+    document.getElementById('logoutDirectBtn').addEventListener('click', logoutTeacher);
+  }
+
+  async function refreshDirectResults() {
+    if (!directEnabled) return false;
+    directMessage = 'جارٍ جلب النتائج…';
+    renderDirectBar();
+    try {
+      directRecords = await direct.fetchTeacherResults();
+      directMessage = directRecords.length ? 'آخر تحديث الآن.' : 'لا نتائج مباشرة بعد.';
+      renderDirectBar();
+      return true;
+    } catch (err) {
+      directMessage = err.message || 'تعذّر جلب النتائج المباشرة.';
+      renderDirectBar();
+      return false;
+    }
+  }
+
+  async function logoutTeacher() {
+    await direct.signOutTeacher();
+    directRecords = [];
+    directMessage = '';
+    sessionStorage.removeItem(AUTH_KEY);
+    document.getElementById('teacherDash').classList.add('hidden');
+    document.getElementById('exportExcelBtn').classList.add('hidden');
+    document.getElementById('loginGate').classList.remove('hidden');
+    setupTeacherLogin();
+  }
+
   function unlockDashboard() {
-    sessionStorage.setItem(AUTH_KEY, '1');
+    if (!directEnabled) sessionStorage.setItem(AUTH_KEY, '1');
     document.getElementById('loginGate').classList.add('hidden');
     document.getElementById('teacherDash').classList.remove('hidden');
     document.getElementById('exportExcelBtn').classList.remove('hidden');
+    renderDirectBar();
     renderTabs();
     renderActiveTab();
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function setupTeacherLogin() {
+    const gate = document.getElementById('loginGate');
+    if (!gate) return;
+    if (directEnabled) {
+      gate.innerHTML = `
+        <span class="kicker" style="justify-content:center">TEACHER COMMAND CENTER</span>
+        <h1 style="margin:8px 0 6px;font-size:1.5rem">غرفة عمليات المعلم</h1>
+        <p style="color:var(--tx2);margin:0">سجّلي الدخول بحساب المعلمة لعرض النتائج النهائية المباشرة لصفك.</p>
+        <form id="teacherAuthForm" class="teacher-login-fields">
+          <label class="field-label" for="teacherEmail">بريد المعلمة</label>
+          <input id="teacherEmail" class="text-input num" type="email" autocomplete="username" required placeholder="teacher@example.com">
+          <label class="field-label" for="teacherPassword">كلمة السر</label>
+          <input id="teacherPassword" class="text-input" type="password" autocomplete="current-password" required placeholder="كلمة سر حساب المعلمة">
+          <button type="submit" id="teacherLoginBtn" class="btn btn-primary">دخول غرفة عمليات المعلم</button>
+        </form>
+        <p id="teacherAuthError" role="alert" aria-live="polite" style="color:var(--coral);min-height:22px;margin:10px 0 0;font-weight:600"></p>`;
+      document.getElementById('teacherAuthForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const btn = document.getElementById('teacherLoginBtn');
+        const errBox = document.getElementById('teacherAuthError');
+        btn.disabled = true;
+        errBox.textContent = '';
+        try {
+          await direct.signInTeacher(
+            document.getElementById('teacherEmail').value,
+            document.getElementById('teacherPassword').value
+          );
+          unlockDashboard();
+          await refreshDirectResults();
+          renderActiveTab();
+        } catch (err) {
+          errBox.textContent = err.message || 'تعذّر تسجيل الدخول';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
     const pinInput = document.getElementById('pinInput');
     const pinErr = document.getElementById('pinError');
+    const keypad = document.getElementById('pinKeypad');
+    if (!pinInput || !pinErr || !keypad) return;
     const tryLogin = () => {
-      if (normalizeDigits(pinInput.value) === getPassword()) {
-        unlockDashboard();
-      } else {
-        pinErr.textContent = 'رمز الدخول غير صحيح';
-      }
+      if (normalizeDigits(pinInput.value) === getPassword()) unlockDashboard();
+      else pinErr.textContent = 'رمز الدخول غير صحيح';
     };
-
-    if (sessionStorage.getItem(AUTH_KEY) === '1') unlockDashboard();
-
-    document.getElementById('pinKeypad').addEventListener('click', e => {
+    keypad.addEventListener('click', e => {
       const btn = e.target.closest('button');
       if (!btn) return;
       const k = btn.dataset.k;
@@ -655,6 +802,20 @@
     });
     pinInput.addEventListener('input', () => { pinErr.textContent = ''; });
     pinInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    setupTeacherLogin();
+    if (directEnabled) {
+      const session = await direct.validTeacherSession();
+      if (session) {
+        unlockDashboard();
+        await refreshDirectResults();
+        renderActiveTab();
+      }
+    } else if (sessionStorage.getItem(AUTH_KEY) === '1') {
+      unlockDashboard();
+    }
 
     document.getElementById('importCodesBtn').addEventListener('click', () => {
       const lines = document.getElementById('codesInput').value.split(/\s+/).filter(Boolean);
