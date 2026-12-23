@@ -177,3 +177,41 @@ h2,h3,h4,.kicker,.brand b,.nav-btn,.btn,.chip,.tap,.opt,.fcard .ff,.shield-meter
 .task-q,.chip,.bin h4,.order-list li,.tap,.opt,.fcard,.task-msg,.tin,.hot-info{font-family:'Noto Naskh Arabic','IBM Plex Sans Arabic',system-ui,sans-serif;letter-spacing:0}
 .chip,.order-list li,.tap,.opt{font-size:1.12rem;font-weight:600;line-height:1.85}
 .task-msg,.hot-info,.tin{font-size:1.06rem;line-height:1.9}
+
+/* إصلاح وضوح الكتاب والمهمات للطلاب */
+body{font-size:18px;line-height:1.85}
+.stage{padding:6px 8px 2px}
+.topbar{padding:8px clamp(12px,2vw,24px)}
+.navbar{padding:6px 10px 10px}
+.pg-in{padding:clamp(20px,3vh,34px) clamp(22px,2.4vw,38px) 70px}
+.pg h2{font-size:clamp(28px,2.4vw,36px);line-height:1.5}
+.pg p,.pg li{font-size:1.08rem;line-height:1.9}
+.kicker{font-size:14px}
+.task{padding:18px;margin-top:16px}
+.task-q,.task .q,.qtext,.question{font-size:1.42rem;line-height:2}
+.opt,.tap,.choice,.match-item,.order-item,.chip{font-size:1.24rem;line-height:1.9}
+.opt{min-height:58px;padding:13px 16px}
+.tap{min-height:78px;padding:15px}
+.chip{min-height:56px;padding:12px 16px}
+.bin{min-height:132px;padding:14px}
+.bin h4{font-size:1.18rem}
+.order-list li{min-height:58px;padding:11px 13px}
+.fcard{height:164px}
+.fcard .ff,.fcard .fb{font-size:1.08rem;line-height:1.75;padding:16px}
+.feedback,.hint,.task-msg,.hot-info,.tin{font-size:1.14rem;line-height:1.95}
+.btn,.nav-btn{min-height:52px;font-size:1.05rem}
+.box{padding:15px 17px}
+.box h4{font-size:1.08rem}
+.mini-tbl{font-size:1rem}
+@media(max-width:640px){
+  body{font-size:17px}
+  .pg-in{padding:20px 18px 70px}
+  .pg h2{font-size:30px}
+  .pg p,.pg li{font-size:1.06rem}
+  .task{padding:16px}
+  .task-q,.task .q,.qtext,.question{font-size:1.36rem}
+  .opt,.tap,.choice,.match-item,.order-item,.chip{font-size:1.2rem}
+  .chip{min-height:58px}
+  .bin{min-height:118px}
+  .tap-grid,.flip-grid{grid-template-columns:1fr}
+}

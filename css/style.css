@@ -737,3 +737,14 @@ bdi.num,.num{white-space:nowrap}
   .welcome-back{margin-inline:12px;font-size:.95rem}
   .switch-student-btn{font-size:.84rem;padding:8px 12px}
 }
+
+/* إصلاح وضوح الكتاب: مساحة أكبر للصفحات والمهمات */
+.app-main:has(.book-frame-wrap){max-width:1340px;padding-top:14px}
+.app-main:has(.book-frame-wrap) .sec-head{margin-bottom:10px}
+.next-step{padding:10px 14px;margin-bottom:10px}
+.book-frame-wrap{height:max(640px,calc(100dvh - 165px));min-height:640px}
+@media(max-width:640px){
+  .app-main:has(.book-frame-wrap){padding:10px 8px 104px}
+  .book-frame-wrap{height:max(620px,calc(100dvh - 150px));min-height:620px;border-radius:14px}
+  .next-step{padding:10px 12px}
+}

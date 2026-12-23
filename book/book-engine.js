@@ -290,8 +290,8 @@
   function size() {
     const vw = stage.clientWidth - 16, vh = Math.max(320, stage.clientHeight - 16);
     const want = innerWidth >= 900 ? 'spread' : 'single';
-    if (want === 'spread') { let h = Math.min(vh, 820), w = h * 0.74; if (w * 2 > vw) { w = vw / 2; h = Math.min(vh, w / 0.66); } book.style.width = (w * 2) + 'px'; book.style.height = h + 'px'; }
-    else { const w = Math.min(vw, 560), h = Math.min(vh, w / 0.62); book.style.width = w + 'px'; book.style.height = h + 'px'; }
+    if (want === 'spread') { const w = Math.min(vw, 1240), h = Math.min(vh, 840); book.style.width = w + 'px'; book.style.height = h + 'px'; }
+    else { const w = Math.min(vw, 680), h = Math.min(vh, 900); book.style.width = w + 'px'; book.style.height = h + 'px'; }
     if (want !== mode) layout(want);
   }
 
