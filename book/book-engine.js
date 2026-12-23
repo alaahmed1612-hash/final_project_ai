@@ -140,9 +140,9 @@
     },
     /* تصنيف بالسحب أو بالنقر */
     sort(box, t, done, fail, already) {
-      head(box, t); const pool = el('div', 'chips pool'); box.appendChild(pool);
-      const bins = el('div', 'bins'); bins.style.gridTemplateColumns = `repeat(${Math.min(t.bins.length, 3)},1fr)`; box.appendChild(bins);
-      const binEls = t.bins.map((b, k) => { const e = el('div', 'bin', `<h4>${b}</h4><div class="chips"></div>`); e.dataset.k = k; bins.appendChild(e); return e; });
+      box.classList.add('sort-task'); head(box, t); const pool = el('div', 'chips pool'); box.appendChild(pool);
+      const bins = el('div', 'bins'); bins.dataset.count = t.bins.length; bins.style.gridTemplateColumns = `repeat(${Math.min(t.bins.length, 3)},1fr)`; box.appendChild(bins);
+      const binEls = t.bins.map((b, k) => { const e = el('div', 'bin', `<h4>${b}</h4><div class="chips"></div>`); e.dataset.k = k; bins.appendChild(e); return e; }); msg(box, '', '');
       let left = t.items.length, sel = null;
       const place = (c, k) => {
         if (+c.dataset.k !== k) { c.classList.add('shake'); setTimeout(() => c.classList.remove('shake'), 400); msg(box, t.hint || 'فكّر مرة أخرى… جرّب سلة أخرى.', 'bad'); fail(); return false; }
@@ -153,7 +153,7 @@
         const c = el('button', 'chip', lab); c.dataset.k = k; pool.appendChild(c);
         if (already) { c.classList.add('ok'); binEls[k].querySelector('.chips').appendChild(c); left--; return; }
         c.onclick = () => { if (c.dataset.dragged) { delete c.dataset.dragged; return; } if (sel) sel.classList.remove('sel'); sel = (sel === c ? null : c); if (sel) sel.classList.add('sel'); };
-        dragify(c, (x, y) => { const tg = document.elementFromPoint(x, y); const b = tg && tg.closest('.bin'); binEls.forEach(e => e.classList.toggle('hot', e === b)); return b; }, b => { binEls.forEach(e => e.classList.remove('hot')); if (b) place(c, +b.dataset.k); });
+        dragify(c, (x, y) => { const tg = document.elementFromPoint(x, y); const b = tg && tg.closest('.bin'); binEls.forEach(e => e.classList.toggle('drop-hot', e === b)); return b; }, b => { binEls.forEach(e => e.classList.remove('drop-hot')); if (b) place(c, +b.dataset.k); });
       });
       if (already && !left) done();
       binEls.forEach(b => b.addEventListener('click', e => { if (sel && !e.target.closest('.chip')) { const s = sel; sel = null; place(s, +b.dataset.k) || (s.classList.remove('sel')); } }));
@@ -220,9 +220,9 @@
   function dragify(c, over, drop) {
     let sx, sy, moving = false, ghost = null, target = null;
     c.addEventListener('pointerdown', e => { if (c.classList.contains('ok')) return; sx = e.clientX; sy = e.clientY; moving = false; c.setPointerCapture(e.pointerId); });
-    c.addEventListener('pointermove', e => { if (sx == null) return; if (!moving && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { moving = true; ghost = c.cloneNode(true); ghost.classList.add('dragging'); ghost.style.width = c.offsetWidth + 'px'; document.body.appendChild(ghost); c.classList.add('drag-source'); }
+    c.addEventListener('pointermove', e => { if (sx == null) return; if (!moving && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { moving = true; ghost = c.cloneNode(true); ghost.classList.add('dragging'); ghost.style.width = c.offsetWidth + 'px'; ghost.style.height = c.offsetHeight + 'px'; ghost.style.margin = '0'; document.body.classList.add('dragging-active'); document.body.appendChild(ghost); c.classList.add('drag-source'); }
       if (moving) { ghost.style.left = (e.clientX - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (e.clientY - ghost.offsetHeight / 2) + 'px'; target = over(e.clientX, e.clientY); } });
-    const end = () => { if (sx == null) return; sx = null; if (moving) { c.dataset.dragged = 1; const g = ghost, tg = target; target = null;
+    const end = () => { if (sx == null) return; sx = null; document.body.classList.remove('dragging-active'); if (moving) { c.dataset.dragged = 1; const g = ghost, tg = target; target = null;
       if (tg) { g.remove(); c.classList.remove('drag-source'); drop(tg); }
       else { const r = c.getBoundingClientRect(); g.style.transition = 'left .25s ease, top .25s ease'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; setTimeout(() => { g.remove(); c.classList.remove('drag-source'); }, 260); drop(null); } } moving = false; };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
@@ -335,7 +335,7 @@
   addEventListener('keydown', e => { if (e.target.closest('textarea,input')) return; if (e.key === 'ArrowLeft') next(); if (e.key === 'ArrowRight') prev(); });
   /* سحب أفقي على مساحة غير تفاعلية: لليمين = التالي */
   let px = null, py = 0;
-  stage.addEventListener('pointerdown', e => { if (e.target.closest('button,textarea,input,.chip,.task,a')) return; px = e.clientX; py = e.clientY; });
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('button,textarea,input,.chip,.task,a')) { px = null; return; } px = e.clientX; py = e.clientY; });
   stage.addEventListener('pointerup', e => { if (px == null) return; const dx = e.clientX - px, dy = Math.abs(e.clientY - py); px = null; if (Math.abs(dx) > 60 && dy < 60) dx > 0 ? next() : prev(); });
 
   addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(size, 120); });

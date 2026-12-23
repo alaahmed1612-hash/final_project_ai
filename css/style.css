@@ -748,3 +748,16 @@ bdi.num,.num{white-space:nowrap}
   .book-frame-wrap{height:max(620px,calc(100dvh - 150px));min-height:620px;border-radius:14px}
   .next-step{padding:10px 12px}
 }
+
+/* تصنيف ثابت: السلال لا تتحرك ولا يتغير حجمها */
+.classify-pool{min-height:176px;max-height:240px;overflow-y:auto;align-content:flex-start;scrollbar-gutter:stable}
+.c-bin{height:190px;min-height:190px;max-height:190px;overflow:hidden;display:flex;flex-direction:column}
+.c-bin h4{flex:none}
+.bin-items{flex:1 1 auto;min-height:0;overflow-y:auto;align-content:flex-start;scrollbar-gutter:stable}
+.c-bin .c-chip{font-size:1rem;min-height:40px;padding:6px 10px}
+@media(max-width:640px){
+  .classify-pool{min-height:220px}
+  .bins-grid{grid-template-columns:1fr 1fr}
+  .bins-grid .c-bin:last-child:nth-child(3){grid-column:1/-1}
+  .c-bin{height:154px;min-height:154px;max-height:154px}
+}
