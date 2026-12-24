@@ -545,3 +545,106 @@ body.embed .brand .sub{display:none}
   .pane-body{margin-block:0}
   .pg.explain-open .pane-summary strong{display:none}
 }
+
+/* ===== تخطيط صفحات المهمات v2 (معاينة آلاء المعتمدة) — نفس الألوان حرفيًا،
+   بلا شبكة/رادار/توهج، مهمة واحدة واسعة، شرح ضيق، عدادات بالكلمات ===== */
+body::before,body::after{display:none!important}
+body{background:var(--bg)}
+.pg{background:#0F1B33}
+.pg::before{display:none}
+.pg h2{text-shadow:none}
+.book{filter:none}
+.brand svg{filter:none;width:30px;height:30px}
+.topbar{height:48px;min-height:48px;padding:4px clamp(12px,2vw,22px);background:#0B1426;border-bottom:1px solid rgba(20,224,196,.14);backdrop-filter:none}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand b{font-size:17px;white-space:nowrap}
+.prog-wrap{gap:12px;min-width:0}
+.prog-label{font-family:'IBM Plex Sans Arabic',sans-serif;font-size:15px;font-weight:700;color:var(--teal);white-space:nowrap}
+.progress{width:min(320px,34vw);height:10px;border-radius:99px;overflow:hidden}
+.progress i{box-shadow:none}
+.tb-btn{width:44px;height:44px;min-width:44px;border-radius:12px}
+.navbar{height:56px;min-height:56px;padding:6px 12px;background:#0B1426;border-top:1px solid rgba(20,224,196,.14);display:flex;align-items:center;gap:10px}
+.nav-btn{min-height:44px;height:44px;padding:0 18px;font-size:1.02rem;border-radius:12px}
+.nav-center{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;line-height:1.35}
+.pcount{font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap}
+.next-label{font-size:12.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stage{padding:8px}
+@media(min-width:900px){
+  .pg-split{grid-template-columns:320px minmax(0,1fr)}
+  .pane-content{border-inline-end:1px solid rgba(20,224,196,.22);box-shadow:none}
+  .pane-task{box-shadow:none;background:none}
+  .pane{padding:20px 22px}
+  .task{padding:20px 22px;justify-content:center}
+  .task-q{font-size:1.42rem;line-height:1.75}
+  .opt{min-height:56px;font-size:1.16rem;padding:12px 16px}
+  .tap{min-height:76px;font-size:1.12rem}
+  .chip{min-height:52px;font-size:1.12rem}
+  .order-list li{min-height:52px;font-size:1.1rem}
+  .order-list li .mv button{width:44px;height:44px}
+  .btn{min-height:50px;font-size:1.05rem;padding:10px 22px}
+  .tin{min-height:84px;font-size:1.1rem}
+  .sort-task .pool{height:132px;min-height:132px;max-height:132px}
+  .sort-task .bin,.sort-task .bins[data-count="3"] .bin{height:176px;min-height:176px;max-height:176px}
+  .sort-task .pool .chip{font-size:1.05rem}
+  .sort-task .bin .chip{font-size:.98rem}
+}
+@media(min-width:900px) and (max-height:700px){
+  .pane{padding:12px 16px}
+  .task{padding:12px 16px}
+  .task-q{font-size:1.24rem;line-height:1.6;margin-bottom:6px}
+  .opt{min-height:48px;padding:9px 14px}
+  .tap{min-height:62px}
+  .tin{min-height:64px}
+  .sort-task .pool{height:104px;min-height:104px;max-height:104px}
+  .sort-task .bin,.sort-task .bins[data-count="3"] .bin{height:140px;min-height:140px;max-height:140px}
+  .pg p,.pg li{font-size:.98rem;line-height:1.58}
+  .pg h2{font-size:24px}
+}
+@media(max-width:899px){
+  .topbar{height:48px;min-height:48px;padding-inline:10px;gap:8px}
+  .brand b{font-size:15px}
+  .brand svg{width:26px;height:26px}
+  .prog-label{font-size:13.5px}
+  .progress{width:64px}
+  .tb-btn{width:42px;height:42px;min-width:42px}
+  .navbar{height:58px;min-height:58px;padding:6px 8px;gap:7px}
+  .nav-btn{min-height:46px;height:46px;padding:0 14px}
+  .pcount{font-size:14px}
+  .next-label{font-size:11.5px}
+  .stage{padding:5px}
+  .pane-content{height:56px;min-height:56px;max-height:56px}
+  .explain-toggle{min-height:44px;padding:8px 14px}
+  .task{padding:14px 13px}
+  .task-q{font-size:1.28rem;line-height:1.7}
+  .opt{min-height:54px;font-size:1.1rem;padding:11px 14px}
+  .tap{min-height:70px;font-size:1.05rem}
+  .chip{min-height:50px;font-size:1.05rem}
+  .order-list li{min-height:52px;font-size:1.05rem}
+  .order-list li .mv button{width:44px;height:44px}
+  .btn{min-height:50px;font-size:1.05rem;width:100%}
+  .tin{min-height:88px;font-size:1.08rem}
+  .sort-task .pool{height:168px;min-height:168px;max-height:168px}
+  .sort-task .bin,.sort-task .bins[data-count="3"] .bin{height:208px;min-height:208px;max-height:208px}
+  .sort-task .pool .chip{font-size:.98rem}
+  .sort-task .bin .chip{font-size:.92rem}
+  .pg.explain-open .pane-content{height:auto;max-height:none;overflow-y:auto}
+}
+@media(max-width:380px){
+  .brand b{font-size:13.5px}
+  .prog-label{font-size:12.5px}
+  .progress{display:none}
+  .nav-btn{padding:0 11px;font-size:.95rem}
+  .pcount{font-size:13px}
+}
+@media(max-width:899px) and (max-height:800px){
+  .sort-task .pool{height:126px;min-height:126px;max-height:126px}
+  .sort-task .bin,.sort-task .bins[data-count="3"] .bin{height:152px;min-height:152px;max-height:152px}
+  .task-q{font-size:1.16rem;line-height:1.55}
+}
+@media(min-width:900px) and (max-height:560px){
+  .sort-task .pool{height:92px;min-height:92px;max-height:92px}
+  .sort-task .bin,.sort-task .bins[data-count="3"] .bin{height:122px;min-height:122px;max-height:122px}
+}
+@media(min-width:900px){
+  .pane-content{overflow-y:auto;scrollbar-width:thin}
+}

@@ -827,3 +827,160 @@ body:has(#bookIframe) .next-step .btn{min-height:34px;padding-block:4px}
 .teacher-direct-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px;padding:12px 14px;border:1px solid rgba(20,224,196,.38);border-radius:14px;background:rgba(20,224,196,.07)}
 .teacher-login-fields{display:grid;gap:10px;text-align:right;margin-top:14px}
 .teacher-login-fields .text-input{min-height:48px}
+
+/* ===== تخطيط صفحات المهمات v2 — نفس الألوان حرفيًا =====
+   شريط واحد رفيع، حارس في الأعلى لا يحجب المحتوى، مهمة واسعة في الوسط،
+   زر تأكيد ظاهر دائمًا، بلا شبكة/رادار على شاشات المهمات. */
+body.task-focus{background:var(--bg)}
+body.task-focus .bg-radar{display:none}
+body.task-focus .journey-bar,body.task-focus .site-footer{display:none}
+body.task-focus .topbar{background:#0B1426;backdrop-filter:none}
+body.task-focus .topbar-in{max-width:1240px;padding:6px 16px;flex-wrap:nowrap}
+body.task-focus .brand-logo{width:34px;height:34px;filter:none}
+body.task-focus .brand-sub{display:none}
+body.task-focus .brand-name{font-size:1.12rem;white-space:nowrap}
+body.task-focus .stat-pill{min-height:38px;white-space:nowrap}
+body.task-focus .switch-student-btn{display:none!important}
+body.task-focus .app-main{max-width:1240px;padding:12px 16px 14px}
+body.task-focus .mascot-dock{top:6px;bottom:auto;left:118px;max-width:min(340px,calc(100vw - 140px));align-items:flex-start;z-index:60}
+body.task-focus .mascot-btn{width:42px;height:42px;border-radius:12px;box-shadow:none}
+body.task-focus .mascot-bubble{margin-top:48px;max-width:300px}
+.task-screen{max-width:1020px;margin:0 auto}
+.book-screen{max-width:1240px}
+.task-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:8px 14px;border-radius:14px;background:rgba(20,224,196,.08);border:1px solid rgba(20,224,196,.35)}
+.task-bar-text{margin:0;color:var(--tx);font-size:1rem;line-height:1.55}
+.task-bar .btn{flex:none;min-height:48px}
+body.task-focus .book-frame-wrap{height:calc(100dvh - 138px);min-height:430px;box-shadow:none}
+.task-progress-row{display:flex;align-items:center;gap:14px;margin:2px 0 12px}
+.task-progress-title{font-weight:700;color:var(--teal);font-size:1.08rem;white-space:nowrap}
+.task-progress-row .q-progress-bar{flex:1;margin:0;height:10px}
+.task-progress-count{color:var(--tx2);font-weight:600;white-space:nowrap}
+.task-card{padding:22px 26px;box-shadow:none}
+.task-card:hover{border-color:var(--line)}
+.task-saved-note{text-align:center;color:var(--tx2);margin:10px 0 0;font-size:.95rem}
+.task-screen #lvlQBox,.task-screen #altQWrap{display:flex;flex-direction:column;min-height:0}
+.task-screen .q-header{margin-bottom:10px}
+.task-screen .q-type-badge{background:var(--teal);color:#03201C;border-color:var(--teal);font-size:.9rem;padding:5px 16px}
+.task-screen .q-scenario-box{margin-bottom:10px}
+.task-screen .q-prompt{font-size:clamp(1.35rem,2.4vw,1.7rem);line-height:1.8;margin-bottom:14px}
+.task-screen #qBody{min-height:0}
+.task-screen .opt-list{display:grid;gap:10px}
+.task-screen .opt-btn{min-height:58px;padding:12px 16px;font-size:1.14rem;line-height:1.7;text-align:right}
+.task-screen .tf-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.task-screen .tf-btn{min-height:64px;font-size:1.2rem}
+.task-screen .confidence-box{margin-top:14px;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.task-screen .conf-pills{display:flex;gap:8px;flex:1}
+.task-screen .conf-btn{min-height:46px;flex:1;font-size:1rem}
+.task-screen .q-actions{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.task-screen .q-actions .btn{min-height:54px;padding:10px 30px;font-size:1.12rem}
+.task-screen .q-actions .btn-ghost{min-height:48px;padding:8px 18px}
+.task-screen .hint-box{margin-top:10px}
+.task-screen .feedback-box{margin-top:12px;padding:12px 16px}
+.task-screen .classify-pool{height:116px;min-height:116px;max-height:116px;overflow-y:auto;align-content:flex-start;padding:14px;margin-bottom:12px}
+.task-screen .c-chip{min-height:50px;padding:10px 18px;font-size:1.08rem}
+.task-screen .bins-grid{gap:12px}
+.task-screen .c-bin{min-height:168px;height:168px;max-height:168px;overflow:hidden;display:flex;flex-direction:column}
+.task-screen .bin-items{overflow-y:auto;min-height:0;flex:1}
+.task-screen .order-item{min-height:54px;font-size:1.08rem}
+.task-screen .match-btn{min-height:54px;font-size:1.05rem}
+.task-screen .fill-input{min-height:56px;font-size:1.15rem}
+@media(max-height:700px) and (min-width:641px){
+  body.task-focus .app-main{padding-top:8px}
+  .task-progress-row{margin-bottom:8px}
+  .task-card{padding:14px 20px}
+  .task-screen .q-prompt{font-size:1.32rem;line-height:1.65;margin-bottom:10px}
+  .task-screen .opt-btn{min-height:50px;padding:9px 14px}
+  .task-screen .confidence-box{margin-top:10px;padding:8px 12px}
+  .task-screen .q-actions{margin-top:10px}
+  .task-screen .classify-pool{height:88px;min-height:88px;max-height:88px;padding:10px}
+  .task-screen .c-bin{min-height:132px;height:132px;max-height:132px}
+  body.task-focus .book-frame-wrap{height:calc(100dvh - 126px);min-height:400px}
+}
+@media(max-width:640px){
+  body.task-focus .topbar-in{padding:6px 10px;gap:8px}
+  body.task-focus .brand-name{font-size:1.05rem}
+  body.task-focus #hudRank,body.task-focus #hudXp{display:none}
+  body.task-focus .mascot-dock{left:104px;max-width:calc(100vw - 118px)}
+  body.task-focus .app-main{padding:10px 10px 12px}
+  .task-bar{flex-direction:column;align-items:stretch;padding:10px 12px}
+  .task-bar .btn{width:100%}
+  body.task-focus .book-frame-wrap{height:calc(100dvh - 196px);min-height:460px}
+  .task-progress-row{gap:10px;flex-wrap:wrap}
+  .task-progress-title{font-size:1rem}
+  .task-progress-row .q-progress-bar{order:3;flex-basis:100%}
+  .task-card{padding:16px 14px}
+  .task-screen .q-prompt{font-size:1.3rem}
+  .task-screen .opt-btn{min-height:56px;font-size:1.08rem}
+  .task-screen .confidence-box{flex-direction:column;align-items:stretch}
+  .task-screen .conf-pills{width:100%}
+  .task-screen .q-actions{flex-direction:column-reverse;align-items:stretch}
+  .task-screen .q-actions .btn{width:100%}
+  .task-screen .classify-pool{height:128px;min-height:128px;max-height:128px}
+  .task-screen .bins-grid{grid-template-columns:1fr}
+  .task-screen .c-bin{min-height:104px;height:104px;max-height:104px}
+  .task-screen .match-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .task-screen .match-btn{min-height:52px;padding:8px;font-size:.98rem}
+}
+@media(max-width:380px){
+  body.task-focus .brand-name{font-size:.98rem}
+  body.task-focus .mascot-dock{left:100px}
+  .task-screen .q-prompt{font-size:1.2rem}
+  .task-screen .opt-btn{font-size:1.02rem}
+}
+body.task-focus #welcomeBack{display:none!important}
+body.task-focus:has(#bookIframe) .mascot-dock{display:flex}
+body.task-focus .task-bar{flex:none}
+body.task-focus .book-frame-wrap{flex:1 1 auto;min-height:0;height:auto}
+@media(max-width:640px){
+  body.task-focus .book-frame-wrap{min-height:0;height:auto}
+  .task-bar{flex-direction:row;align-items:center}
+  .task-bar-text{flex:1;min-width:0;font-size:.92rem}
+  .task-bar .btn{width:auto;flex:none;padding-inline:12px;font-size:.92rem}
+}
+body.task-focus .mascot-dock{left:452px}
+@media(max-width:1100px){
+  body.task-focus #hudRank{display:none}
+  body.task-focus .mascot-dock{left:212px}
+}
+@media(max-width:640px){
+  body.task-focus .mascot-dock{left:104px}
+}
+.book-screen{width:100%;margin-inline:0}
+@media(max-width:640px){
+  .task-bar-text #bookNextText{display:none}
+  .task-bar-text strong{white-space:nowrap}
+  .task-bar .btn{font-size:.9rem;padding-inline:12px;min-height:46px}
+}
+body.task-focus:has(#bookIframe) .mascot-dock{display:flex!important}
+@media(max-width:640px){
+  .task-screen .classify-pool{height:96px;min-height:96px;max-height:96px;padding:10px}
+  .task-screen .c-chip{min-height:44px;padding:7px 12px;font-size:1rem}
+  .task-screen .c-bin{min-height:92px;height:92px;max-height:92px;padding:10px}
+  .task-screen .confidence-box{padding:8px 10px;gap:8px}
+  .task-screen .conf-btn{min-height:44px}
+  .task-screen .q-actions{flex-direction:row;align-items:center}
+  .task-screen .q-actions .btn{width:auto;flex:1}
+  .task-screen .q-actions .btn-ghost{flex:none}
+}
+@media(max-width:640px){
+  .task-screen .bins-grid{grid-template-columns:1fr 1fr}
+  .task-screen .bins-grid .c-bin:last-child:nth-child(3){grid-column:1/-1}
+  .task-screen .opt-btn{min-height:50px;padding:9px 12px}
+  .task-screen .q-scenario-box{padding:10px 12px;font-size:1rem;line-height:1.65}
+  .task-card{padding:14px 12px}
+  .task-progress-row{margin-bottom:8px}
+}
+@media(max-height:700px) and (min-width:641px){
+  .task-card{padding:12px 18px}
+  .task-progress-row{margin-bottom:6px}
+  .task-screen .classify-pool{height:78px;min-height:78px;max-height:78px}
+  .task-screen .c-bin{min-height:116px;height:116px;max-height:116px}
+  .task-screen .confidence-box{padding:6px 12px;margin-top:8px}
+  .task-screen .q-actions{margin-top:8px}
+  .task-screen .opt-btn{min-height:46px}
+  .task-saved-note{display:none}
+}
+@media(max-height:700px) and (min-width:641px){
+  .task-screen .q-scenario-box{padding:8px 12px;margin-bottom:8px;line-height:1.6}
+  .task-screen .q-header{margin-bottom:6px}
+}

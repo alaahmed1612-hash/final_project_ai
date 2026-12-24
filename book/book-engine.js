@@ -46,6 +46,31 @@
   let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   if (Q.has('reset')) S = {};
   S.done = S.done || {}; S.time = S.time || {}; S.wrong = S.wrong || {}; S.resp = S.resp || {}; S.at = S.at || 0;
+  /* ترحيل تخطيط المهمات v2: صفحتا المهمتين (p6/p9) صارتا صفحتين لكلٍّ منهما
+     (p6a+p6b وp9a+p9b) فيصبح مجموع صفحات المهمات 16. من أنجز الصفحة
+     المزدوجة قديمًا يُحسب منجزًا للصفحتين، وموضعه الحالي ينتقل دون فقدان. */
+  let migratedLayout = false;
+  if (S.layoutV !== 2) {
+    migratedLayout = true;
+    const split = { p6: ['p6a', 'p6b'], p9: ['p9a', 'p9b'] };
+    Object.keys(split).forEach(oldId => {
+      const [a, b] = split[oldId];
+      if (S.done[oldId]) { S.done[a] = S.done[oldId]; S.done[b] = S.done[oldId]; delete S.done[oldId]; }
+      if (S.time[oldId] != null) { if (S.time[a] == null) S.time[a] = S.time[oldId]; delete S.time[oldId]; }
+      if (S.wrong[oldId] != null) { if (S.wrong[a] == null) S.wrong[a] = S.wrong[oldId]; delete S.wrong[oldId]; }
+      if (S.resp[oldId] != null) { const dest = oldId === 'p6' ? b : a; if (S.resp[dest] == null) S.resp[dest] = S.resp[oldId]; delete S.resp[oldId]; }
+    });
+    if (S.texts && typeof S.texts === 'object') {
+      Object.keys(S.texts).forEach(k => {
+        if (k.indexOf('p6:') === 0) { const nk = 'p6b:' + k.slice(3); if (S.texts[nk] == null) S.texts[nk] = S.texts[k]; delete S.texts[k]; }
+      });
+    }
+    /* فهرس الصفحة الحالية: القديم 0 غلاف، 1-14 مهمات، 15 نهاية.
+       الجديد: 0 غلاف، 1-16 مهمات، 17 نهاية. */
+    const at = Number(S.at) || 0;
+    S.at = at <= 6 ? at : (at <= 9 ? at + 1 : at + 2);
+    S.layoutV = 2;
+  }
   let notifyTimer = null;
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -58,6 +83,7 @@
     }
   };
   /* حفظ فوري عند إغلاق الرابط أو إخفاء الصفحة حتى لا تضيع آخر خطوة */
+  if (migratedLayout) save();
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
   const name = Q.get('name') || S.name || ''; if (name) { S.name = name; save(); }
@@ -85,19 +111,18 @@
   const app = el('div', 'app');
   app.innerHTML = `
   <header class="topbar">
-    <div class="brand">${B.logo || ''}<div><b>${esc(B.title)}</b><div class="sub">${esc(B.subtitle || '')}</div></div></div>
+    <div class="brand">${B.logo || ''}<b>الملف السري · مهمات الكتاب</b></div>
     <div class="grow"></div>
-    <div class="prog-wrap"><div class="prog-label"><span id="pc">0</span> / ${taskPages.length}</div><div class="progress"><i id="pbar"></i></div></div>
+    <div class="prog-wrap"><div class="prog-label" id="pc">أنجزت 0 من ${taskPages.length} مهمة</div><div class="progress"><i id="pbar"></i></div></div>
     <button class="tb-btn" id="sndBtn" aria-label="الصوت"></button>
   </header>
   <main class="stage" id="stage"><div class="book" id="book"><div class="spread" id="spread"></div></div></main>
   <nav class="navbar">
     <button class="nav-btn" id="prevBtn" aria-label="الصفحة السابقة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg><span>السابق</span></button>
-    <div class="dots" id="dots" role="tablist" aria-label="صفحات الكتاب"></div><span class="pcount" id="pcount"></span>
+    <div class="nav-center"><span class="pcount" id="pcount"></span><span class="next-label" id="nextLabel"></span></div>
     <button class="nav-btn" id="nextBtn" aria-label="الصفحة التالية"><span>التالي</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button class="nav-btn finish" id="finBtn">${esc(B.finishLabel || 'انتقل إلى المستويات')}</button>
   </nav>
-  <div class="foot-sign">${esc(B.signature)}</div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
   document.body.appendChild(app);
   if (Q.has('embed')) document.body.classList.add('embed');
@@ -260,12 +285,11 @@
     if (focus.includes(p.concept)) pg.classList.add('is-focus');
     if (p.task) {
       const taskPane = el('div', 'pane pane-task');
-      taskPane.innerHTML = '<div class="pane-tag task-tag">النشاط</div>';
+      taskPane.innerHTML = '<div class="pane-tag task-tag">مهمة واحدة</div>';
       const tk = el('div', 'task'); taskPane.appendChild(tk); split.appendChild(taskPane); buildTask(tk, p, i);
     }
     inner.appendChild(split);
     pg.appendChild(inner);
-    pg.appendChild(el('div', 'pg-foot', `<span>${esc(B.footLeft || B.title)}</span><span class="pnum">${i}</span>`));
     if (S.done[p.id]) pg.classList.add('is-done');
     return pg;
   });
@@ -285,9 +309,8 @@
   const allDone = () => taskPages.every(p => S.done[p.id]);
   function paintProgress() {
     if (!bookBuilt) return;
-    const n = taskPages.filter(p => S.done[p.id]).length; $('#pc').textContent = n; $('#pbar').style.width = (n / taskPages.length * 100) + '%';
+    const n = taskPages.filter(p => S.done[p.id]).length; $('#pc').textContent = 'أنجزت ' + n + ' من ' + taskPages.length + ' مهمة'; $('#pbar').style.width = (n / taskPages.length * 100) + '%';
     $('#finBtn').classList.toggle('show', allDone());
-    [...$('#dots').children].forEach((d, k) => d.classList.toggle('dn', !!(pages[k].task && S.done[pages[k].id])));
     const guide = pageEls[pageEls.length-1].querySelector('#endGuide') || document.getElementById('endGuide');
     if (guide) {
       const remaining = taskPages.map((p,k)=>({p,idx:pages.indexOf(p)})).filter(x=>!S.done[x.p.id]);
@@ -343,9 +366,15 @@
   }
   function goPage(k) { turnSingle(Math.max(0, Math.min(N - 1, k)), k > cur ? 'next' : 'prev'); }
 
-  const dots = $('#dots');
-  pages.forEach((p, k) => { if (p.end) return; const d = el('button', 'dot' + (p.task ? '' : ' plain')); d.setAttribute('aria-label', (p.title || 'الغلاف') + (focus.includes(p.concept) ? ' – ركّز هنا' : '')); if (focus.includes(p.concept)) d.classList.add('fx'); d.onclick = () => goPage(k); dots.appendChild(d); });
-  function dotsPaint() { const vis = visible(); $('#pcount').textContent = Math.min(vis[vis.length-1]||0, pages.filter(p=>!p.end).length-1) + ' / ' + (pages.filter(p=>!p.end).length-1); [...dots.children].forEach((d, k) => { d.classList.toggle('cur', vis.includes(k)); if (vis.includes(k)) d.setAttribute('aria-current','page'); else d.removeAttribute('aria-current'); }); }
+  function dotsPaint() {
+    const total = taskPages.length;
+    const pc = $('#pcount'), nl = $('#nextLabel');
+    if (cur === 0) pc.textContent = 'الغلاف · بعده ' + total + ' مهمة';
+    else if (cur <= total) pc.textContent = 'أنت في صفحة ' + cur + ' من ' + total;
+    else pc.textContent = 'نهاية الملف';
+    const nxt = pages[cur + 1];
+    nl.textContent = nxt && nxt.title ? 'المهمة التالية: ' + nxt.title : (nxt && nxt.end ? 'بعدها: نهاية الملف' : '');
+  }
 
   $('#nextBtn').onclick = next; $('#prevBtn').onclick = prev;
   $('#finBtn').onclick = () => { const detail = { pages: S.done, time: S.time, wrong: S.wrong, responses: S.resp, texts: S.texts || {}, totalSeconds: Math.round(Object.values(S.time).reduce((a, b) => a + b, 0)) };

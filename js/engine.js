@@ -100,8 +100,9 @@
 
     container.innerHTML = `
       <div class="q-header">
-        <span class="q-badge">${conceptName}</span>
-        ${options.badgeText ? `<span class="q-count">${options.badgeText}</span>` : ''}
+        ${options.taskLayout
+          ? `<span class="q-badge q-type-badge">${options.badgeText || 'مهمة واحدة'}</span>`
+          : `<span class="q-badge">${conceptName}</span>${options.badgeText ? `<span class="q-count">${options.badgeText}</span>` : ''}`}
       </div>
       ${pq.scenario ? `<div class="q-scenario-box">${escapeHtml(pq.scenario)}</div>` : ''}
       <h3 class="q-prompt">${escapeHtml(pq.prompt)}</h3>
@@ -118,7 +119,7 @@
       ` : ''}
       <div id="hintArea"></div>
       <div id="feedbackArea"></div>
-      <div class="mt-18" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div class="q-actions">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${options.showHints && pq.hints && pq.hints.length ? `
             <button type="button" id="hintBtn" class="btn-ghost">تلميح (<span class="num" id="hintLeft">${pq.hints.length}</span>)</button>
@@ -559,7 +560,7 @@
   function compactPayload(p) {
     if (!p || p.v !== 2) return p;
     const pages = [];
-    for (let page = 1; page <= 14; page++) {
+    for (let page = 1; page <= ((D.bookPages || []).length || 16); page++) {
       const src = (p.book && p.book.pages && p.book.pages[String(page)]) || {};
       pages.push([conceptNum(src.concept), Number(src.seconds || 0), Number(src.wrong || 0)]);
     }

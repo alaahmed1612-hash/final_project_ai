@@ -4,6 +4,9 @@
 
   const D = window.SEC6_DATA;
   const KEY = D.storageKey;
+  /* صفحات مهمات الكتاب بعد فصل صفحتي المهمتين: 16 مهمة بمهمة واحدة لكل صفحة */
+  const BOOK_TOTAL = (D.bookPages || []).length || 16;
+  const BOOK_PAGE_IDS = (D.bookPages || []).map(b => b.id).filter(Boolean);
 
   const AVATARS = [
     {
@@ -107,6 +110,27 @@
     merged.levels = Object.assign(createDefaultState().levels, (parsed && parsed.levels) || {});
     merged.mastery = Object.assign(createDefaultState().mastery, (parsed && parsed.mastery) || {});
     merged.settings = Object.assign(createDefaultState().settings, (parsed && parsed.settings) || {});
+    /* ترحيل صفحتي المهمتين القديمتين (p6/p9) إلى الصفحات المفصولة دون فقدان:
+       من أنجز الصفحة المزدوجة يُحسب منجزًا لصفحتيها، والنص المكتوب ينتقل. */
+    try {
+      const pages = merged.book.pages || (merged.book.pages = {});
+      [['p6', 'p6a', 'p6b'], ['p9', 'p9a', 'p9b']].forEach(([oldId, a, b]) => {
+        if (pages[oldId]) {
+          if (!pages[a]) pages[a] = Object.assign({}, pages[oldId]);
+          if (!pages[b]) pages[b] = Object.assign({}, pages[oldId], { seconds: 0, wrong: 0 });
+          delete pages[oldId];
+        }
+      });
+      const texts = merged.book.texts || {};
+      Object.keys(texts).forEach(k => {
+        if (k.indexOf('p6:') === 0) { const nk = 'p6b:' + k.slice(3); if (texts[nk] == null) texts[nk] = texts[k]; delete texts[k]; }
+      });
+      merged.book.texts = texts;
+      if (merged.book.responses && merged.book.responses.p6 && !merged.book.responses.p6b) {
+        merged.book.responses.p6b = merged.book.responses.p6; delete merged.book.responses.p6;
+      }
+      if (BOOK_PAGE_IDS.length && BOOK_PAGE_IDS.every(id => pages[id])) merged.book.done = true;
+    } catch (_) {}
     return merged;
   }
 
@@ -431,7 +455,10 @@
     const btn = document.getElementById('mascotBtn');
     if (!bubble || !txt || !btn) return;
     txt.textContent = text;
-    bubble.classList.remove('hidden');
+    /* على شاشات المهمات لا تظهر الفقاعة تلقائيًا حتى لا تحجب المحتوى؛
+       تظهر فقط حين يضغط الطالب زر حارس في الأعلى. */
+    if (!document.body.classList.contains('task-focus')) bubble.classList.remove('hidden');
+    else bubble.classList.add('hidden');
     btn.classList.remove('celebrate', 'nudge');
     void btn.offsetWidth;
     if (mood === 'celebrate') btn.classList.add('celebrate');
@@ -508,6 +535,7 @@
   function renderCurrentScreen() {
     const main = document.getElementById('appMain');
     if (!main) return;
+    document.body.classList.toggle('task-focus', state.station === 'book' || state.station === 'levels');
     if (state.station === 'register') {
       renderRegisterScreen(main);
     } else if (state.station === 'diagnostic') {
@@ -656,15 +684,9 @@
       (focus ? '&focus=' + encodeURIComponent(focus) : '');
 
     main.innerHTML = `
-      <section class="screen">
-        <div class="sec-head">
-          <div>
-            <span class="kicker">CLASSIFIED TRAINING FILE · 3D BOOK</span>
-            <h2 style="margin:4px 0 0">الملف السري للتدريب (<bdi class="num">14</bdi> صفحة تفاعلية)</h2>
-          </div>
-        </div>
-        <div class="next-step" aria-live="polite">
-          <p><strong>الخطوة التالية:</strong> <span id="bookNextText"></span><br><span class="progress-note" id="bookProgressText"></span></p>
+      <section class="screen task-screen book-screen">
+        <div class="task-bar" aria-live="polite">
+          <p class="task-bar-text"><strong id="bookProgressText"></strong> <span id="bookNextText"></span></p>
           <button type="button" id="continueLevelsBtn" class="btn btn-primary">الانتقال إلى المهمات التكيفية ←</button>
         </div>
         <div class="book-frame-wrap">
@@ -673,21 +695,21 @@
       </section>
     `;
 
-    sayMascot('أنجز مهام الصفحات الـ14 في الملف السري ثم اضغط «انطلق إلى المهمات».', 'celebrate');
+    sayMascot('أنجز مهام الكتاب الـ' + BOOK_TOTAL + '، مهمة واحدة في كل صفحة، ثم اضغط «انطلق إلى المهمات».', 'celebrate');
     const contBtn = document.getElementById('continueLevelsBtn');
     const paintBookNext = () => {
-      const doneCount = Math.min(14, Object.keys(state.book.pages || {}).length);
+      const doneCount = BOOK_PAGE_IDS.filter(id => (state.book.pages || {})[id]).length;
       const nt = document.getElementById('bookNextText');
       const pt = document.getElementById('bookProgressText');
       if (!nt || !pt || !contBtn) return;
-      pt.innerHTML = 'أنجزت <bdi class="num">' + doneCount + ' / 14</bdi> من مهام الصفحات.';
+      pt.textContent = 'أنجزت ' + doneCount + ' من ' + BOOK_TOTAL + ' مهمة في الكتاب.';
       if (state.book.done || isDemo) {
-        nt.textContent = 'اكتمل الملف السري. يمكنك الانتقال إلى المهمات التكيفية.';
+        nt.textContent = 'اكتمل الكتاب؛ يمكنك الانتقال إلى المهمات التكيفية.';
         contBtn.disabled = false; contBtn.removeAttribute('aria-disabled');
       } else {
-        nt.textContent = 'أكمل مهام صفحات الكتاب المتبقية داخل الملف؛ ستُفتح المهمات التكيفية تلقائيًا عند الإكمال.';
+        nt.textContent = 'أكمل المهمات المتبقية داخل الكتاب؛ تُفتح المهمات التكيفية عند الإكمال.';
         contBtn.disabled = true; contBtn.setAttribute('aria-disabled','true');
-        contBtn.title = 'مقفلة حتى إكمال مهام الكتاب الـ14';
+        contBtn.title = 'مقفلة حتى إكمال مهام الكتاب الـ' + BOOK_TOTAL;
       }
     };
     paintBookNext();
@@ -707,12 +729,12 @@
         }
         if (m.type === 'ready' && Array.isArray(m.donePages)) {
           /* مزامنة مهام الكتاب المنجزة المحفوظة للطالب الحالي عند فتح الكتاب */
-          m.donePages.forEach(pageId => {
+          m.donePages.filter(pageId => BOOK_PAGE_IDS.includes(pageId)).forEach(pageId => {
             if (!state.book.pages[pageId]) {
               state.book.pages[pageId] = { concept: '', seconds: 0, wrong: 0, response: '' };
             }
           });
-          if (m.donePages.length >= 14 && !state.book.done) {
+          if (BOOK_PAGE_IDS.every(id => state.book.pages[id]) && !state.book.done) {
             state.book.done = true;
             if (!state.badges.includes('navigator')) state.badges.push('navigator');
             if (!state.completedStations.includes('book')) {
@@ -741,8 +763,7 @@
           Object.keys(m.pages || state.book.pages || {}).forEach(pageId => {
             const raw = (m.pages || {})[pageId];
             const previous = state.book.pages[pageId] || {};
-            const pageNum = Number(String(pageId).replace(/^p/, ''));
-            const meta = (D.bookPages || []).find(p => p.page === pageNum) || {};
+            const meta = (D.bookPages || []).find(p => p.id === pageId) || {};
             completedPages[pageId] = Object.assign({}, previous, raw && typeof raw === 'object' ? raw : {}, {
               concept: (raw && raw.concept) || previous.concept || meta.concept || '',
               seconds: Math.round(Number((raw && raw.seconds) || (m.time && m.time[pageId]) || previous.seconds || 0)),
@@ -832,13 +853,11 @@
       if (pendingRemedial) {
         const rc = D.remedialCards[pendingRemedial.concept] || D.remedialCards.C1;
         const altQ = (D.bank.diagnostic || []).find(x => x.concept === pendingRemedial.concept) || pool[0];
+        document.body.classList.add('task-focus');
         main.innerHTML = `
-          <section class="screen">
-            <div class="card">
-              <div class="sec-head">
-                <span class="kicker">SUPPORT INTERVENTION · ${pendingRemedial.concept}</span>
-                <span class="stamp-secret">بطاقة علاجية</span>
-              </div>
+          <section class="screen task-screen">
+            <div class="task-progress-row"><span class="task-progress-title">المهمات التكيفية · بطاقة دعم</span></div>
+            <div class="card task-card">
               <div class="remedial-card">
                 <h3>${rc.title}</h3>
                 <p style="margin:0 0 12px">${rc.summary}</p>
@@ -854,6 +873,7 @@
           showHints: true,
           showFeedback: true,
           badgeText: 'سؤال دعم إضافي',
+          taskLayout: true,
           onSubmit: () => {
             pendingRemedial = null;
             consecutiveWrong[altQ.concept] = 0;
@@ -870,20 +890,20 @@
 
       if (qIdx >= pool.length) { finishLevel(); return; }
       const q = pool[qIdx];
-      const pct = Math.round((qIdx / pool.length) * 100);
+      const pct = Math.round(((qIdx + 1) / pool.length) * 100);
+      const lvlNames = { 1: 'الأول', 2: 'الثاني', 3: 'الثالث', 4: 'الرابع' };
+      document.body.classList.add('task-focus');
       main.innerHTML = `
-        <section class="screen">
-          <div class="card">
-            <div class="sec-head">
-              <div>
-                <span class="kicker">ADAPTIVE MISSION · LEVEL ${lvl}</span>
-                <h2 style="margin:4px 0 0">رتبة: ${rk.title} <small style="font-size:.75em;color:var(--tx2)">(${rk.official} – ${rk.desc})</small></h2>
-              </div>
-              <span class="stamp-secret">سري للغاية</span>
-            </div>
-            <div class="q-progress-bar"><i style="width:${pct}%"></i></div>
+        <section class="screen task-screen">
+          <div class="task-progress-row">
+            <span class="task-progress-title">المهمات التكيفية · المستوى ${lvlNames[lvl] || lvl}</span>
+            <div class="q-progress-bar" role="progressbar" aria-valuenow="${qIdx + 1}" aria-valuemax="${pool.length}" aria-label="تقدم المهمات"><i style="width:${pct}%"></i></div>
+            <span class="task-progress-count">سؤال ${qIdx + 1} من ${pool.length}</span>
+          </div>
+          <div class="card task-card">
             <div id="lvlQBox"></div>
           </div>
+          <p class="task-saved-note">تقدمك محفوظ · تكمل من هنا إذا أغلقت الرابط</p>
         </section>
       `;
 
@@ -891,7 +911,8 @@
         showConfidence: true,
         showHints: true,
         showFeedback: true,
-        badgeText: 'مهمة <bdi class="num">' + (qIdx + 1) + '</bdi> من <bdi class="num">' + pool.length + '</bdi>',
+        badgeText: ({ classify: 'سحب وإفلات', order: 'ترتيب', match: 'مطابقة', multi: 'اختر كل ما ينطبق', fill: 'إكمال', tf: 'صح أم خطأ' })[q.type] || 'سؤال واحد',
+        taskLayout: true,
         onHintUsed: () => {
           state.xp = Math.max(0, state.xp - 5);
           saveState();
@@ -948,6 +969,7 @@
     }
 
     function finishLevel() {
+      document.body.classList.remove('task-focus');
       state.levels.session = null;
       const correctCount = levelAnswers.filter(a => a.correct).length;
       const passed = correctCount >= 5;
@@ -969,7 +991,7 @@
           <div class="card">
             <div class="sec-head">
               <div>
-                <span class="kicker">LEVEL ${lvl} REPORT</span>
+                <span class="kicker">تقرير المستوى</span>
                 <h2 style="margin:4px 0 0">أنهيت مستوى ${rk.title} (${rk.official})</h2>
               </div>
               <span class="stamp-secret">${passed ? 'ترقية معتمدة ✓' : 'مراجعة مطلوبة'}</span>

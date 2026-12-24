@@ -131,7 +131,7 @@
       }));
 
       const bookPages = {};
-      for (let p = 1; p <= 14; p++) {
+      for (let p = 1; p <= D.bookPages.length; p++) {
         bookPages[p] = {
           concept: D.bookPages[p - 1] ? D.bookPages[p - 1].concept : '',
           seconds: 18 + ((idx + p) % 35),
@@ -156,7 +156,7 @@
         book: {
           done: true, pages: bookPages, totalSeconds: durMin * 25,
           wrong: profile === 'low' ? 6 : 2,
-          texts: { 6: 'تحديد الهوية ثم المصادقة ثم الصلاحيات', 11: 'I love Gaza 2026!' }
+          texts: { 7: 'منصة المدرسة، البنك، البريد الإلكتروني', 13: 'I love Gaza 2026!' }
         },
         levels: {
           currentLevel: endLevel,
@@ -389,7 +389,7 @@
     });
 
     box.innerHTML = `
-      <h2 style="margin:0 0 14px">تحليلات الكتاب التفاعلي 3D</h2>
+      <h2 style="margin:0 0 14px">تحليلات صفحات مهمات الكتاب</h2>
       <div class="t-table-wrap">
         <table class="t-table">
           <thead><tr><th>الصفحة</th><th>العنوان</th><th>متوسط الوقت (ث)</th><th>مجموع الأخطاء</th></tr></thead>

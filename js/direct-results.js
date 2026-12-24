@@ -144,22 +144,40 @@
     const book = p.book || {};
     const levels = p.levels || {};
     const mastery = p.mastery || {};
+    /* صفحات الكتاب 16 بعد فصل صفحتي المهمتين: تُربط المعرّفات (p6a/p6b…)
+       بأرقام العرض، والصفحات القديمة المزدوجة تُرحّل دون فقدان. */
+    const bookMeta = (window.SEC6_DATA && window.SEC6_DATA.bookPages) || [];
+    const totalPages = bookMeta.length || 16;
+    const idByPage = {};
+    bookMeta.forEach(b => { if (b && b.id) idByPage[b.page] = b.id; });
+    const pageById = {};
+    bookMeta.forEach(b => { if (b && b.id) pageById[b.id] = b.page; });
+    pageById.p6 = 6; pageById.p9 = 10;
     const pages = {};
-    for (let page = 1; page <= 14; page++) {
-      const raw = book.pages && (book.pages[page] || book.pages[String(page)] || book.pages['p' + page]);
+    for (let page = 1; page <= totalPages; page++) {
+      const id = idByPage[page];
+      const legacyId = page === 7 ? 'p6' : (page === 11 ? 'p9' : null);
+      const raw = book.pages && ((id && book.pages[id]) || book.pages[page] || book.pages[String(page)] || book.pages['p' + page] || (legacyId && book.pages[legacyId]));
       const src = raw && typeof raw === 'object' ? raw : {};
-      const seconds = src.seconds != null ? src.seconds : (book.time && (book.time[page] || book.time[String(page)] || book.time['p' + page]));
-      const wrong = src.wrong != null ? src.wrong : (book.wrongByPage && (book.wrongByPage[page] || book.wrongByPage[String(page)] || book.wrongByPage['p' + page]));
+      const pick = obj => obj && ((id && obj[id]) != null ? obj[id] : (obj[page] != null ? obj[page] : (obj[String(page)] != null ? obj[String(page)] : (obj['p' + page] != null ? obj['p' + page] : (legacyId ? obj[legacyId] : undefined)))));
+      const seconds = src.seconds != null ? src.seconds : pick(book.time);
+      const wrong = src.wrong != null ? src.wrong : pick(book.wrongByPage);
       pages[String(page)] = {
-        concept: /^C[1-6]$/.test(String(src.concept)) ? src.concept : '',
-        seconds: cleanNumber(seconds, 0, 7200),
-        wrong: cleanNumber(wrong, 0, 100)
+        concept: /^C[1-6]$/.test(String(src.concept)) ? src.concept : ((bookMeta[page - 1] && bookMeta[page - 1].concept) || ''),
+        seconds: cleanNumber(legacyId && !(id && book.pages && book.pages[id]) ? 0 : seconds, 0, 7200),
+        wrong: cleanNumber(legacyId && !(id && book.pages && book.pages[id]) ? 0 : wrong, 0, 100)
       };
     }
     const texts = {};
     Object.keys(book.texts || {}).slice(0, 28).forEach(key => {
-      const match = String(key).match(/^(?:p)?([1-9]|1[0-4])(?::.*)?$/);
-      if (match && !texts[match[1]]) texts[match[1]] = cleanText(book.texts[key], 1000);
+      const idPart = String(key).split(':')[0];
+      let page = pageById[idPart];
+      if (idPart === 'p6') page = 7;
+      if (!page) {
+        const match = idPart.match(/^(?:p)?([1-9]|1[0-6])$/);
+        if (match) page = Number(match[1]);
+      }
+      if (page && !texts[String(page)]) texts[String(page)] = cleanText(book.texts[key], 1000);
     });
     const attempts = (Array.isArray(mastery.attempts) ? mastery.attempts : []).slice(0, 10).map(a => ({
       score: cleanNumber(a && a.score, 0, 100),
