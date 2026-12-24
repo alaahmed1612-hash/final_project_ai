@@ -240,11 +240,9 @@ button:disabled,.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
 .stat-pill.xp{border-color:rgba(245,196,81,.45);color:var(--gold)}
 .stat-pill.rank{border-color:rgba(20,224,196,.4);color:var(--teal)}
 .icon-btn{width:44px;height:44px;padding:0;border-radius:12px}
-.sound-btn{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:8px 14px;border-radius:12px;font-size:.98rem;font-weight:700;white-space:nowrap;border:1px solid rgba(20,224,196,.45);color:var(--tx)}
+.sound-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:12px;border:1px solid rgba(20,224,196,.45);color:var(--tx)}
 .sound-btn .sound-icon{display:inline-flex;flex:none}
-.sound-btn .sound-state{color:var(--tx2)}
 .sound-btn.is-on{border-color:var(--teal);color:var(--teal);background:rgba(20,224,196,.12)}
-.sound-btn.is-on .sound-state{color:var(--teal)}
 
 /* خريطة الرحلة الحيّة */
 .journey-bar{
@@ -782,7 +780,7 @@ body:has(#bookIframe) .brand-name{font-size:1.05rem}
 body:has(#bookIframe) .brand-sub{font-size:.7rem;line-height:1.35}
 body:has(#bookIframe) .stat-pill{min-height:34px;padding:3px 10px}
 body:has(#bookIframe) .icon-btn{width:38px;height:38px;min-width:38px;min-height:38px}
-body:has(#bookIframe) .sound-btn{min-height:44px;padding:7px 12px}
+body:has(#bookIframe) .sound-btn{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
 body:has(#bookIframe) .switch-student-btn{min-height:38px;padding:6px 11px}
 body:has(#bookIframe) .app-main{flex:1 1 auto;min-height:0;max-width:1340px;padding:7px 12px 8px;display:flex;flex-direction:column}
 body:has(#bookIframe) .screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -993,12 +991,12 @@ body.task-focus:has(#bookIframe) .mascot-dock{display:flex!important}
 }
 
 @media(max-width:640px){
-  .sound-btn{min-height:48px;padding:8px 9px;font-size:.88rem;gap:5px}
+  .sound-btn{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
   body.task-focus .mascot-dock{left:196px;max-width:calc(100vw - 210px)}
   body.task-focus .brand-name{font-size:1rem}
 }
 @media(max-width:380px){
-  .sound-btn{padding:8px 9px;font-size:.9rem}
+  .sound-btn{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
   body.task-focus .mascot-dock{left:188px;max-width:calc(100vw - 202px)}
 }
 @media(max-width:640px){

@@ -137,7 +137,9 @@
   const ICON_SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
   const sndBtn = $('#sndBtn');
   const paintSnd = () => {
-    sndBtn.innerHTML = (snd ? ICON_SND_ON : ICON_SND_OFF) + '<span>الصوت: ' + (snd ? 'شغال' : 'مطفّي') + '</span>';
+    sndBtn.innerHTML = snd ? ICON_SND_ON : ICON_SND_OFF;
+    sndBtn.setAttribute('aria-label', snd ? 'إيقاف الصوت' : 'تشغيل الصوت');
+    sndBtn.setAttribute('title', snd ? 'إيقاف الصوت' : 'تشغيل الصوت');
     sndBtn.setAttribute('aria-pressed', String(snd));
     sndBtn.classList.toggle('is-on', snd);
   };

@@ -1,10 +1,10 @@
-/* الدرع الرقمي — صوت ناعم هادئ: مؤثرات واضحة + موسيقى خلفية مستمرة.
+/* الدرع الرقمي — صوت تقني هادئ: مؤثرات رقمية + أجواء إلكترونية مستمرة.
    محرك واحد مشترك بين التطبيق والكتاب حتى يكون الطابع نفسه في كل مكان.
-   المؤثرات: نغمات sine دافئة مع لمسة triangle خفيفة، غلاف تدريجي بلا نقرة،
-   ومرشح منخفض وضاغط بسيط حتى لا يكون الصوت حادًا ولا مشوّشًا.
+   المؤثرات: نبضات رقمية قصيرة (تأكيد، تنبيه خفيف، مسح بيانات، فتح قفل)
+   بغلاف تدريجي ومرشح منخفض وضاغط حتى لا تكون حادة ولا مزعجة بالصف.
    الموسيقى: تُولّد برمجيًا بـWebAudio داخل الموقع (لا ملفات خارجية):
-   أربيجو بطيء دافئ فوق وسادة هارمونية خفيفة، تتابع Am–F–C–G،
-   حلقة سلسة بمستوى منخفض تحت المؤثرات بوضوح.
+   وسادة سينث إلكترونية خفيفة + سيكونسر أربيجو رقمي + نبض أساسي خافت
+   وصدى قصير، تتابع Am–F–C–G، بمستوى منخفض تحت المؤثرات بوضوح.
    الموسيقى تعمل من الصفحة الأم فقط؛ داخل إطار الكتاب لا تبدأ نسخة ثانية
    حتى لا تتضاعف عند التنقل، والكتاب وحده (دون إطار) يشغّلها بنفسه. */
 (function () {
@@ -27,7 +27,7 @@
     comp.release.value = 0.18;
     var lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 2600;
+    lp.frequency.value = 3400;
     lp.Q.value = 0.4;
     master = ctx.createGain();
     master.gain.value = 0.9;
@@ -38,7 +38,7 @@
   }
 
   /* نغمة واحدة ناعمة: هجوم تدريجي وانحسار طويل، مع توافقية خافتة للدفء */
-  function tone(freq, startAt, dur, peak, glideTo, dest) {
+  function tone(freq, startAt, dur, peak, glideTo, dest, wave) {
     var t = ctx.currentTime + startAt;
     var out = dest || master;
     var g = ctx.createGain();
@@ -47,7 +47,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     g.connect(out);
     var o = ctx.createOscillator();
-    o.type = 'sine';
+    o.type = wave || 'sine';
     o.frequency.setValueAtTime(freq, t);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
     o.connect(g);
@@ -69,18 +69,23 @@
   }
 
   var PATTERNS = {
-    /* صح/نجاح: نغمتان صاعدتان لطيفتان (مي ثم سي) */
-    ok: function () { tone(659.25, 0, 0.32, 0.26); tone(987.77, 0.12, 0.42, 0.24); },
-    /* خطأ: نغمة منخفضة ناعمة واحدة تنزل بلطف، غير عقابية */
-    bad: function () { tone(311.13, 0, 0.42, 0.2, 261.63); },
-    /* قلب صفحة/نقر: همسة قصيرة خفيفة */
-    flip: function () { tone(523.25, 0, 0.16, 0.11, 440); },
-    tap: function () { tone(587.33, 0, 0.15, 0.1); },
-    /* إنجاز مهمة/شهادة: لحن قصير هادئ من أربع نغمات صاعدة */
+    /* صح: chirp تأكيد رقمي صاعد (نبضتان إلكترونيتان قصيرتان) */
+    ok: function () {
+      tone(880, 0, 0.16, 0.2, 1174.66, null, 'triangle');
+      tone(1318.51, 0.1, 0.3, 0.2, 1567.98, null, 'triangle');
+    },
+    /* خطأ: طنين إلكتروني منخفض ناعم ينزل بلطف، غير عقابي ولا حاد */
+    bad: function () { tone(220, 0, 0.4, 0.16, 164.81, null, 'sawtooth'); },
+    /* قلب صفحة: مسح بيانات رقمي سريع صاعد */
+    flip: function () { tone(587.33, 0, 0.22, 0.1, 1174.66, null, 'triangle'); },
+    /* نقر واجهة: blip رقمي قصير */
+    tap: function () { tone(1567.98, 0, 0.1, 0.09, null, null, 'square'); },
+    /* إنجاز/شهادة: أربيجو فتح قفل رقمي صاعد مع لمعة أخيرة */
     done: function () {
-      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
-        tone(f, i * 0.14, 0.46, 0.23);
+      [659.25, 880, 1046.5, 1318.51].forEach(function (f, i) {
+        tone(f, i * 0.11, 0.4, 0.2, null, null, 'triangle');
       });
+      tone(2093, 0.48, 0.5, 0.1, null, null, 'sine');
     }
   };
 
@@ -97,17 +102,18 @@
     } catch (e) { return false; }
   }
 
-  /* ---------- موسيقى خلفية مستمرة هادئة ----------
+  /* ---------- أجواء تقنية إلكترونية مستمرة ----------
      تتابع أكوردات Am–F–C–G، كل أكورد 4.8 ثانية:
-     وسادة هارمونية خفيفة (جذر وخامسة وثالثة) وأربيجو بطيء كل 0.8 ثانية.
-     مستوى الموسيقى منخفض (ذروة تقريبية 0.1) تحت المؤثرات (0.26) بوضوح. */
+     وسادة سينث إلكترونية (مثلثات مضبوطة بانحراف خفيف) وسيكونسر أربيجو
+     رقمي كل 0.6 ثانية مع نبض أساسي خافت وصدى قصير.
+     مستوى الموسيقى منخفض تحت المؤثرات بوضوح. */
   var CHORDS = [
-    { pad: [110.0, 164.81, 261.63], arp: [440.0, 523.25, 659.25, 523.25, 440.0, 329.63] },   /* Am */
-    { pad: [87.31, 130.81, 220.0], arp: [349.23, 440.0, 523.25, 440.0, 349.23, 261.63] },     /* F */
-    { pad: [130.81, 196.0, 329.63], arp: [523.25, 659.25, 783.99, 659.25, 523.25, 392.0] },   /* C */
-    { pad: [98.0, 146.83, 246.94], arp: [392.0, 493.88, 587.33, 493.88, 392.0, 293.66] }      /* G */
+    { pad: [110.0, 164.81, 261.63], arp: [440.0, 659.25, 523.25, 880.0, 659.25, 523.25, 440.0, 329.63] },   /* Am */
+    { pad: [87.31, 130.81, 220.0], arp: [349.23, 523.25, 440.0, 698.46, 523.25, 440.0, 349.23, 261.63] },     /* F */
+    { pad: [130.81, 196.0, 329.63], arp: [523.25, 783.99, 659.25, 1046.5, 783.99, 659.25, 523.25, 392.0] },   /* C */
+    { pad: [98.0, 146.83, 246.94], arp: [392.0, 587.33, 493.88, 783.99, 587.33, 493.88, 392.0, 293.66] }      /* G */
   ];
-  var CHORD_DUR = 4.8, ARP_STEP = 0.8;
+  var CHORD_DUR = 4.8, ARP_STEP = 0.6;
   var musicWanted = false;      /* حالة زر الصوت */
   var musicTimer = null;        /* مجدول واحد فقط مهما تكرر التشغيل */
   var musicBus = null;          /* قناة الموسيقى للتلاشي عند الإيقاف */
@@ -125,35 +131,52 @@
     g.gain.setValueAtTime(peak, at + dur - 1.2);
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.4);
     g.connect(musicBus);
-    var o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(freq, at);
-    o.connect(g);
-    o.start(at);
-    o.stop(at + dur + 0.5);
+    [-4, 4].forEach(function (cents) {
+      var o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, at);
+      if (o.detune) o.detune.setValueAtTime(cents, at);
+      o.connect(g);
+      o.start(at);
+      o.stop(at + dur + 0.5);
+    });
   }
 
   function scheduleChord(at) {
     var chord = CHORDS[chordIndex % CHORDS.length];
     chordIndex += 1;
     scheduledChords += 1;
-    chord.pad.forEach(function (f) { padTone(f, at, CHORD_DUR, 0.022); });
+    chord.pad.forEach(function (f) { padTone(f, at, CHORD_DUR, 0.013); });
     chord.arp.forEach(function (f, i) {
       var start = at + i * ARP_STEP;
       var rel = start - ctx.currentTime;
-      /* أربيجو دافئ خفيف: ذروة 0.05، أخفض بكثير من مؤثرات صح/غلط */
+      /* بلاك رقمي خفيف من السيكونسر، أخفض بكثير من المؤثرات */
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, start);
-      g.gain.exponentialRampToValueAtTime(0.05, start + 0.06);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + 1.5);
+      g.gain.exponentialRampToValueAtTime(0.038, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
       g.connect(musicBus);
       var o = ctx.createOscillator();
-      o.type = 'triangle';
+      o.type = 'square';
       o.frequency.setValueAtTime(f, start);
       o.connect(g);
       o.start(start);
-      o.stop(start + 1.6);
+      o.stop(start + 0.65);
       void rel;
+      /* نبض أساسي إلكتروني خافت على الخطوات الزوجية */
+      if (i % 2 === 0) {
+        var bg = ctx.createGain();
+        bg.gain.setValueAtTime(0.0001, start);
+        bg.gain.exponentialRampToValueAtTime(0.028, start + 0.03);
+        bg.gain.exponentialRampToValueAtTime(0.0001, start + 0.4);
+        bg.connect(musicBus);
+        var bo = ctx.createOscillator();
+        bo.type = 'sine';
+        bo.frequency.setValueAtTime(chord.pad[0] / 2, start);
+        bo.connect(bg);
+        bo.start(start);
+        bo.stop(start + 0.45);
+      }
     });
   }
 
@@ -182,6 +205,16 @@
       musicBus.gain.setValueAtTime(0.0001, ctx.currentTime);
       musicBus.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1.2);
       musicBus.connect(master);
+      /* صدى رقمي قصير يعطي إحساس الفضاء التقني دون رفع المستوى */
+      try {
+        var delay = ctx.createDelay(1);
+        delay.delayTime.value = 0.36;
+        var fb = ctx.createGain(); fb.gain.value = 0.24;
+        var wet = ctx.createGain(); wet.gain.value = 0.16;
+        var df = ctx.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 2200;
+        musicBus.connect(delay); delay.connect(df); df.connect(fb); fb.connect(delay);
+        df.connect(wet); wet.connect(master);
+      } catch (e2) {}
       nextChordAt = ctx.currentTime + 0.08;
       schedulerTick(gen);
       musicTimer = setInterval(function () { schedulerTick(gen); }, 300);
