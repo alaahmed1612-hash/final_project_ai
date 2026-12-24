@@ -126,7 +126,7 @@ button{font:inherit;cursor:pointer}
 .nav-btn{white-space:nowrap}
 @media (max-width:640px){.nav-btn span{display:none}.nav-btn{padding:0 12px}.pg-foot span:first-child{visibility:hidden}}
 
-/* النسخة المحسنة */
+/* خط عربي واضح */
 html,body{height:100%}
 .app{height:100dvh;min-height:0}
 .stage{min-height:0}

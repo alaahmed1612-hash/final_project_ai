@@ -661,7 +661,7 @@ button:disabled,.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
   animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;
 }
 
-/* ===== النسخة المحسنة: وضوح العربية والتنقل والهاتف ===== */
+/* ===== وضوح العربية والتنقل والهاتف ===== */
 body,button,input,select,textarea{letter-spacing:0}
 h1,.intro-title,.cert-name{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.45}
 h2,h3,h4,.btn,button,.nav-pill,.q-prompt,.brand-name,.id-name,.stamp-secret,.tf-btn,.j-step,.seg-btn,.opt-btn,.conf-btn,.avatar-opt span{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;letter-spacing:0}

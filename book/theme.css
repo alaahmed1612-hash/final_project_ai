@@ -150,7 +150,7 @@ h1,h2,h3,h4,.kicker,.brand b,.nav-btn,.btn{font-family:'Reem Kufi','IBM Plex San
 @media (max-width:899px){.stamp-red{font-size:15px}.cover-in .seal{width:96px;height:96px}}
 .pcount{color:var(--teal);font-family:var(--mono)}
 
-/* النسخة المحسنة: خط عربي واضح بلا تباعد يكسر الحروف */
+/* خط عربي واضح بلا تباعد يكسر الحروف */
 body,button,input,textarea{letter-spacing:0}
 h1,.cover-in h1{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.5}
 h2,h3,h4,.kicker,.brand b,.nav-btn,.btn,.chip,.tap,.opt,.fcard .ff,.shield-meter .lvl,.cover-in .lsn,.cover-in .agent b,.stamp-red{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;letter-spacing:0}
@@ -653,3 +653,32 @@ body{background:var(--bg)}
 .snd-btn{width:auto;min-width:118px;height:48px;padding:8px 14px;display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.98rem;white-space:nowrap}
 .snd-btn svg{width:20px;height:20px;flex:none}
 .snd-btn.is-on{color:var(--teal);border-color:var(--teal)}
+
+/* إصلاح قصّ الزر الأساسي عند قصر ارتفاع النافذة (بلاغ آلاء 2026-12-24):
+   محتوى المهمة الطويل (إنشاء الحساب/مصنع كلمة السر/بطاقات اللمس) كان أطول
+   من لوحة النشاط، ومع التوسيط والفيض المخفي كان الزر الأخضر يُقصّ.
+   الحل: ضغط المسافات عند قصر الارتفاع فقط، وشبكة أمان تمرير داخلي
+   لأي ارتفاع أقصر من ذلك حتى لا يصبح أي زر غير قابل للوصول. */
+.pane-task .task{justify-content:safe center;overflow-y:auto;scrollbar-width:thin}
+.pane-task .sub-task{flex:none}
+@media(max-height:560px){
+  .pane-task .task:has(.pwlab){padding:10px 14px}
+  .task:has(.pwlab) .task-q{font-size:1.16rem;line-height:1.5;margin-bottom:5px}
+  .pwlab{gap:6px}
+  .pwlab input{min-height:42px;padding:7px 11px}
+  .pwlab .row{margin-top:0}
+  .pwlab .pw-out{min-height:40px;padding:6px 10px}
+  .pwlab .btn{min-height:46px;padding:8px 16px}
+  .letters{min-height:28px;max-height:28px}
+  .letters span{height:28px}
+  .shield-meter svg{width:40px;height:46px}
+}
+@media(max-width:899px) and (max-height:640px){
+  .pane-task .task{padding:10px 12px}
+  .task-q{font-size:1.12rem;line-height:1.5;margin-bottom:5px}
+  .tap-grid{gap:7px}
+  .tap{min-height:0;padding:8px 9px;font-size:.98rem;line-height:1.4}
+  .tap .rv{font-size:.88rem;line-height:1.4}
+  .tap.on .rv{margin-top:2px}
+  .task-msg{min-height:24px;margin-top:4px}
+}
