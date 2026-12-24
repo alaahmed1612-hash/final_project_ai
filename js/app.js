@@ -486,6 +486,9 @@
         + '</span><span class="sound-label">الصوت: <b class="sound-state">' + (on ? 'شغال' : 'مطفّي') + '</b></span>';
     }
     syncSoundToBook();
+    /* زر الصوت الواحد: الموسيقى الخلفية المستمرة والمؤثرات معًا.
+       إن كانت الحالة المحفوظة «شغال» تبدأ الموسيقى عند أول تفاعل. */
+    if (window.SoftSfx && window.SoftSfx.setMusic) window.SoftSfx.setMusic(!!state.settings.sound);
   }
 
   function updateHud() {
@@ -724,6 +727,11 @@
         if (m.type === 'sound') {
           state.settings.sound = !!m.on;
           saveState(); applySettings();
+          return;
+        }
+        if (m.type === 'interaction') {
+          /* أول تفاعل داخل الكتاب يبدأ الموسيقى إن كانت الحالة «شغال» */
+          if (state.settings.sound && window.SoftSfx && window.SoftSfx.userGesture) window.SoftSfx.userGesture();
           return;
         }
         if (m.type === 'book-state') {

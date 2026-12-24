@@ -143,6 +143,9 @@
   };
   const setSound = (on, notifyParent) => {
     snd = !!on; S.sound = snd;
+    /* الكتاب وحده يشغّل الموسيقى المستمرة؛ داخل الإطار الأم هي صاحبة
+       المسار الواحد فلا تتضاعف الموسيقى عند التنقل. */
+    if (window.SoftSfx && window.SoftSfx.setMusic) window.SoftSfx.setMusic(snd);
     try { localStorage.setItem(SOUND_KEY, snd ? '1' : '0'); } catch (e) {}
     save(); paintSnd();
     if (notifyParent && window.parent && window.parent !== window) {
@@ -158,6 +161,13 @@
     if (m && m.source === 'app' && m.type === 'sound') setSound(!!m.on, false);
   });
   paintSnd();
+  if (snd && window.SoftSfx && window.SoftSfx.setMusic) window.SoftSfx.setMusic(true);
+  /* إبلاغ الأم بأول تفاعل داخل الكتاب حتى تبدأ موسيقاها إن كان الصوت شغالًا */
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => {
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ source: 'book', type: 'interaction' }, '*'); } catch (e) {}
+    }
+  }, { passive: true }));
 
   let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
 
