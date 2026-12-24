@@ -648,3 +648,8 @@ body{background:var(--bg)}
 @media(min-width:900px){
   .pane-content{overflow-y:auto;scrollbar-width:thin}
 }
+
+/* زر صوت مسمّى واضح عند فتح الكتاب وحده؛ داخل الموقع يتحكم الزر الموحّد */
+.snd-btn{width:auto;min-width:118px;height:48px;padding:8px 14px;display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.98rem;white-space:nowrap}
+.snd-btn svg{width:20px;height:20px;flex:none}
+.snd-btn.is-on{color:var(--teal);border-color:var(--teal)}

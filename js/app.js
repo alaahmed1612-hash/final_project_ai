@@ -79,6 +79,7 @@
      مسح بيانات المتصفح لا يسترجع التقدم بالاسم وحده. */
   const INDEX_KEY = 'sec6.profiles.v2';
   const SETTINGS_KEY = 'sec6.settings.v2';
+  const SOUND_KEY = 'sec6.sound'; // حالة صوت واحدة للتطبيق والكتاب معًا
   const LEGACY_BOOK_KEY = 'sec6.book';
   const profileKey = norm => 'sec6.student.' + encodeURIComponent(norm);
   const bookKeyFor = norm => 'sec6.book.' + encodeURIComponent(norm);
@@ -240,6 +241,8 @@
     try {
       const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
       if (savedSettings) draft.settings = Object.assign(draft.settings, savedSettings);
+      const sharedSound = localStorage.getItem(SOUND_KEY);
+      if (sharedSound != null) draft.settings.sound = sharedSound === '1';
     } catch (_) {}
     return draft;
   })();
@@ -467,6 +470,14 @@
     mascotHideTimer = setTimeout(() => bubble.classList.add('hidden'), 4500);
   }
 
+  function syncSoundToBook() {
+    try { localStorage.setItem(SOUND_KEY, state.settings.sound ? '1' : '0'); } catch (_) {}
+    const frame = document.getElementById('bookIframe');
+    if (frame && frame.contentWindow) {
+      try { frame.contentWindow.postMessage({ source: 'app', type: 'sound', on: !!state.settings.sound }, '*'); } catch (_) {}
+    }
+  }
+
   function applySettings() {
     const r = document.documentElement;
     r.setAttribute('data-theme', state.settings.theme);
@@ -481,11 +492,15 @@
     });
     const sb = document.getElementById('soundBtn');
     if (sb) {
-      sb.setAttribute('aria-pressed', String(state.settings.sound));
-      sb.innerHTML = state.settings.sound
+      const on = !!state.settings.sound;
+      sb.setAttribute('aria-pressed', String(on));
+      sb.classList.toggle('is-on', on);
+      sb.innerHTML = '<span class="sound-icon" aria-hidden="true">' + (on
         ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14E0C4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
-        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>')
+        + '</span><span class="sound-label">الصوت: <b class="sound-state">' + (on ? 'شغال' : 'مطفّي') + '</b></span>';
     }
+    syncSoundToBook();
   }
 
   function updateHud() {
@@ -721,12 +736,18 @@
       window.addEventListener('message', e => {
         const m = e.data;
         if (!m || m.source !== 'book') return;
+        if (m.type === 'sound') {
+          state.settings.sound = !!m.on;
+          saveState(); applySettings();
+          return;
+        }
         if (m.type === 'book-state') {
           if (window.SEC6_PROGRESS && currentKey && m.student === currentKey) {
             window.SEC6_PROGRESS.scheduleSave();
           }
           return;
         }
+        if (m.type === 'ready') syncSoundToBook();
         if (m.type === 'ready' && Array.isArray(m.donePages)) {
           /* مزامنة مهام الكتاب المنجزة المحفوظة للطالب الحالي عند فتح الكتاب */
           m.donePages.filter(pageId => BOOK_PAGE_IDS.includes(pageId)).forEach(pageId => {
@@ -1709,6 +1730,10 @@
 
   /* تهيئة المقدمة والإعدادات */
   function initShell() {
+    try {
+      const sharedSound = localStorage.getItem(SOUND_KEY);
+      if (sharedSound != null) state.settings.sound = sharedSound === '1';
+    } catch (_) {}
     applySettings();
     updateHud();
     renderJourney();

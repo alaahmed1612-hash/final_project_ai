@@ -95,8 +95,16 @@
   const N = pages.length, L = N / 2;
   const taskPages = pages.filter(p => p.task);
 
-  /* ---------- أصوات خفيفة (مغلقة افتراضيًا) ---------- */
+  /* ---------- أصوات خفيفة (مغلقة افتراضيًا) ----------
+     حالة صوت واحدة مشتركة مع التطبيق الأم عبر sec6.sound؛
+     الزر الواضح المسمّى في الشريط العلوي للتطبيق يتحكم بالاثنين. */
+  const SOUND_KEY = 'sec6.sound';
   let snd = S.sound === true, AC = null;
+  try {
+    const shared = localStorage.getItem(SOUND_KEY);
+    if (shared != null) snd = shared === '1';
+  } catch (e) {}
+  S.sound = snd;
   function beep(f, d, type) {
     if (!snd) return; try {
       AC = AC || new (window.AudioContext || window.webkitAudioContext)();
@@ -114,7 +122,7 @@
     <div class="brand">${B.logo || ''}<b>الملف السري · مهمات الكتاب</b></div>
     <div class="grow"></div>
     <div class="prog-wrap"><div class="prog-label" id="pc">أنجزت 0 من ${taskPages.length} مهمة</div><div class="progress"><i id="pbar"></i></div></div>
-    <button class="tb-btn" id="sndBtn" aria-label="الصوت"></button>
+    <button class="tb-btn snd-btn" id="sndBtn" aria-label="تشغيل أو إيقاف الصوت" aria-pressed="false"></button>
   </header>
   <main class="stage" id="stage"><div class="book" id="book"><div class="spread" id="spread"></div></div></main>
   <nav class="navbar">
@@ -129,8 +137,29 @@
 
   const ICON_SND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg>';
   const ICON_SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
-  const sndBtn = $('#sndBtn'); const paintSnd = () => { sndBtn.innerHTML = snd ? ICON_SND_ON : ICON_SND_OFF; sndBtn.setAttribute('aria-pressed', snd); };
-  sndBtn.onclick = () => { snd = !snd; S.sound = snd; save(); paintSnd(); }; paintSnd();
+  const sndBtn = $('#sndBtn');
+  const paintSnd = () => {
+    sndBtn.innerHTML = (snd ? ICON_SND_ON : ICON_SND_OFF) + '<span>الصوت: ' + (snd ? 'شغال' : 'مطفّي') + '</span>';
+    sndBtn.setAttribute('aria-pressed', String(snd));
+    sndBtn.classList.toggle('is-on', snd);
+  };
+  const setSound = (on, notifyParent) => {
+    snd = !!on; S.sound = snd;
+    try { localStorage.setItem(SOUND_KEY, snd ? '1' : '0'); } catch (e) {}
+    save(); paintSnd();
+    if (notifyParent && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ source: 'book', type: 'sound', on: snd }, '*'); } catch (e) {}
+    }
+  };
+  sndBtn.onclick = () => { setSound(!snd, true); if (snd) sfx.ok(); };
+  /* داخل الموقع: الزر الموحّد المسمّى في الشريط العلوي هو المتحكم،
+     فلا يظهر زر ثانٍ داخل الكتاب يربك الطالب بحالة مختلفة. */
+  if (Q.has('embed')) sndBtn.style.display = 'none';
+  addEventListener('message', e => {
+    const m = e.data;
+    if (m && m.source === 'app' && m.type === 'sound') setSound(!!m.on, false);
+  });
+  paintSnd();
 
   let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
 
