@@ -431,24 +431,9 @@
     if (el) el.textContent = finalStr;
   }
 
-  /* صوت خفيف مولد بالكود (مغلق افتراضيًا) */
-  let audioCtx = null;
-  function beep(freq, dur) {
-    if (!state.settings.sound) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const ctx = audioCtx;
-      if (ctx.state === 'suspended') ctx.resume();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq || 520;
-      gain.gain.value = 0.04;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + (dur || 0.08));
-    } catch (_) {}
+  /* مؤثرات ناعمة هادئة وواضحة عبر المحرك المشترك مع الكتاب (مغلقة افتراضيًا) */
+  function sfx(kind) {
+    if (window.SoftSfx) window.SoftSfx.play(kind, !!state.settings.sound);
   }
 
   let mascotHideTimer;
@@ -609,7 +594,7 @@
         badgeText: 'سؤال <bdi class="num">' + (qIdx + 1) + '</bdi> من <bdi class="num">' + questions.length + '</bdi>',
         onSubmit: res => {
           state.diagnostic.answers.push(res);
-          beep(res.correct ? 660 : 420, 0.07);
+          sfx(res.correct ? 'ok' : 'bad');
           qIdx++;
           saveState();
           if (qIdx < questions.length) {
@@ -685,7 +670,7 @@
       </section>
     `;
     document.getElementById('goBookBtn').addEventListener('click', () => {
-      beep(700, 0.08);
+      sfx('tap');
       goStation('book');
     });
   }
@@ -807,7 +792,7 @@
           saveState();
           updateHud();
           renderJourney();
-          beep(780, 0.12);
+          sfx('done');
           sayMascot('أحسنت! أتممت الملف السري بنجاح وحصلت على وسام المتصفح الآمن.', 'celebrate');
           goStation('levels');
         }
@@ -946,7 +931,7 @@
           if (res.correct) {
             state.xp += 20;
             consecutiveWrong[q.concept] = 0;
-            beep(720, 0.08);
+            sfx('ok');
             sayMascot('عمل ممتاز يا عميل! أضفنا 20 XP إلى رصيدك.', 'celebrate');
             if (q.concept === 'C1') awardBadge('privacy');
             if (q.concept === 'C3') awardBadge('biometrics');
@@ -954,7 +939,7 @@
             if (q.concept === 'C6') awardBadge('fraud');
           } else {
             consecutiveWrong[q.concept] = (consecutiveWrong[q.concept] || 0) + 1;
-            beep(360, 0.1);
+            sfx('bad');
             sayMascot('لا بأس، الخطأ يعلمنا! راجع التفسير وصفحة الكتاب.', 'nudge');
             if (consecutiveWrong[q.concept] >= 2) {
               pendingRemedial = { concept: q.concept };
@@ -1122,7 +1107,7 @@
         badgeText: 'سؤال <bdi class="num">' + (qIdx + 1) + '</bdi> من <bdi class="num">' + questions.length + '</bdi>',
         onSubmit: res => {
           attemptAnswers.push(res);
-          beep(res.correct ? 700 : 400, 0.07);
+          sfx(res.correct ? 'ok' : 'bad');
           qIdx++;
           state.mastery.session = { order: questions.map(q => q.id), qIdx, attemptAnswers };
           saveState();
@@ -1161,7 +1146,7 @@
         saveState();
         updateHud();
         renderJourney();
-        beep(840, 0.14);
+        sfx('done');
         sayMascot('مبارك يا عميل! اجتزت اختبار الإتقان وأصبحت عميلًا معتمدًا!', 'celebrate');
         goStation('certificate');
       } else {
@@ -1419,7 +1404,7 @@
         document.execCommand('copy');
       }
       document.getElementById('copyStatus').textContent = 'تم نسخ رمز النتيجة بنجاح ✓';
-      beep(800, 0.08);
+      sfx('ok');
     });
     document.getElementById('dlJsonBtn').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1584,7 +1569,7 @@
           idCard.classList.remove('scanning');
           void idCard.offsetWidth;
           idCard.classList.add('scanning');
-          beep(640, 0.06);
+          sfx('tap');
           sayMascot(matchedProfile
             ? 'أهلًا بعودتك يا ' + matchedProfile.student.name + '! تقدمك محفوظ، أكمل من وين وقفت.'
             : 'رائع يا ' + typed + '! تم مسح بطاقتك الأمنية بنجاح.', 'celebrate');
@@ -1596,7 +1581,7 @@
       btn.addEventListener('click', () => {
         state.student.section = btn.dataset.sec;
         paintSectionAvatar();
-        beep(520, 0.05);
+        sfx('tap');
       });
     });
 
@@ -1604,7 +1589,7 @@
       btn.addEventListener('click', () => {
         state.student.avatar = btn.dataset.av;
         paintSectionAvatar();
-        beep(580, 0.06);
+        sfx('tap');
       });
     });
 
@@ -1694,7 +1679,7 @@
         startLabel.textContent = matchedProfile ? 'أكمل من وين وقفت' : 'اعتماد البطاقة وبدء الاختبار القبلي';
       }
 
-      beep(740, 0.09);
+      sfx('ok');
       if (!chosenState) {
         if (localProfile) {
           chosenState = localProfile;
@@ -1751,7 +1736,7 @@
       closeIntro();
     } else {
       const t = setTimeout(closeIntro, 4000);
-      if (skipBtn) skipBtn.addEventListener('click', () => { clearTimeout(t); closeIntro(); beep(620, 0.07); });
+      if (skipBtn) skipBtn.addEventListener('click', () => { clearTimeout(t); closeIntro(); sfx('tap'); });
     }
 
     const modal = document.getElementById('settingsModal');
@@ -1767,7 +1752,7 @@
         state.settings[btn.dataset.set] = btn.dataset.val;
         saveState();
         applySettings();
-        beep(540, 0.05);
+        sfx('tap');
       });
     });
 
@@ -1775,7 +1760,7 @@
       state.settings.sound = !state.settings.sound;
       saveState();
       applySettings();
-      if (state.settings.sound) beep(660, 0.08);
+      if (state.settings.sound) sfx('ok');
     });
 
     const switchBtn = document.getElementById('switchStudentBtn');
@@ -1849,7 +1834,7 @@
     saveState,
     goStation,
     sayMascot,
-    beep,
+    sfx,
     AVATARS
   };
 

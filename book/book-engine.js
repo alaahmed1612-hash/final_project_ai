@@ -105,15 +105,13 @@
     if (shared != null) snd = shared === '1';
   } catch (e) {}
   S.sound = snd;
-  function beep(f, d, type) {
-    if (!snd) return; try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(.0001, AC.currentTime); g.gain.exponentialRampToValueAtTime(.12, AC.currentTime + .02);
-      g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02);
-    } catch (e) {}
-  }
-  const sfx = { ok: () => { beep(660, .12); setTimeout(() => beep(990, .16), 90); }, bad: () => beep(180, .22, 'triangle'), flip: () => beep(320, .08, 'triangle'), done: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .18), i * 110)) };
+  /* مؤثرات ناعمة هادئة وواضحة عبر المحرك المشترك مع التطبيق */
+  const sfx = {
+    ok: () => window.SoftSfx && window.SoftSfx.play('ok', snd),
+    bad: () => window.SoftSfx && window.SoftSfx.play('bad', snd),
+    flip: () => window.SoftSfx && window.SoftSfx.play('flip', snd),
+    done: () => window.SoftSfx && window.SoftSfx.play('done', snd)
+  };
 
   /* ---------- الهيكل ---------- */
   const app = el('div', 'app');
