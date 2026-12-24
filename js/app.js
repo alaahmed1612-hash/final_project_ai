@@ -59,7 +59,7 @@
       badges: [],
       diagnostic: { done: false, score: 0, answers: [], conceptScores: {}, weakConcepts: [], startLevel: 1 },
       book: { done: false, pages: {}, totalSeconds: 0, wrong: 0, responses: {}, texts: {} },
-      levels: { currentLevel: 1, history: [], answers: [], remedialShown: [], reflections: {}, session: null },
+      levels: { currentLevel: 1, history: [], answers: [], remedialShown: [], remedialEvents: [], conceptWrong: {}, remedialAtLevel: {}, reflections: {}, session: null },
       mastery: { done: false, attempts: [], bestScore: 0, session: null },
       certId: '',
       settings: {
@@ -542,6 +542,7 @@
     const main = document.getElementById('appMain');
     if (!main) return;
     document.body.classList.toggle('task-focus', state.station === 'book' || state.station === 'levels');
+    document.body.classList.toggle('cert-focus', state.station === 'certificate' || state.station === 'code');
     if (state.station === 'register') {
       renderRegisterScreen(main);
     } else if (state.station === 'diagnostic') {
@@ -858,13 +859,26 @@
     const savedSession = state.levels.session && state.levels.session.level === lvl ? state.levels.session : null;
     let qIdx = savedSession ? (savedSession.qIdx || 0) : 0;
     let levelAnswers = savedSession ? (savedSession.levelAnswers || []) : [];
-    let consecutiveWrong = savedSession ? (savedSession.consecutiveWrong || {}) : {};
+    /* بطاقة المعالجة: أخطاء كل مفهوم تُتتبَّع عبر الجلسة كلها (لا داخل
+       مستوى واحد أسئلته من مفاهيم مختلفة)، وتُبذر مرة من أخطاء القبلي
+       بسقف خطأ واحد لكل مفهوم، فخطأ تكيفي واحد في مفهوم ضعيف قبليًا
+       يكفي لعرض الدعم، وخطآن تكيفيان يكفيان دائمًا. */
+    if (!state.levels.conceptWrong || typeof state.levels.conceptWrong !== 'object') state.levels.conceptWrong = {};
+    if (!state.levels.remedialSeeded) {
+      (state.diagnostic.answers || []).forEach(a => {
+        if (a && !a.correct && a.concept) state.levels.conceptWrong[a.concept] = Math.min(1, (state.levels.conceptWrong[a.concept] || 0) + 1);
+      });
+      state.levels.remedialSeeded = true;
+    }
+    if (!Array.isArray(state.levels.remedialEvents)) state.levels.remedialEvents = [];
+    if (!state.levels.remedialAtLevel || typeof state.levels.remedialAtLevel !== 'object') state.levels.remedialAtLevel = {};
     let pendingRemedial = savedSession ? (savedSession.pendingRemedial || null) : null;
+    let remedialThisLevel = savedSession ? (savedSession.remedialThisLevel || 0) : 0;
     /* أُغلق الرابط بعد تأكيد إجابة السؤال الحالي: نكمل من السؤال التالي
        حتى لا تتكرر الإجابة ولا نقاطها (إلا إذا كانت بطاقة دعم بانتظاره) */
     if (savedSession && savedSession.answeredCurrent && !pendingRemedial) qIdx++;
     let answeredCurrent = false;
-    const persistLevelSession = () => { state.levels.session = { level: lvl, qIdx, levelAnswers, consecutiveWrong, pendingRemedial, answeredCurrent }; saveState(); };
+    const persistLevelSession = () => { state.levels.session = { level: lvl, qIdx, levelAnswers, pendingRemedial, remedialThisLevel, answeredCurrent }; saveState(); };
 
     function drawLevelQ() {
       if (pendingRemedial) {
@@ -876,10 +890,12 @@
             <div class="task-progress-row"><span class="task-progress-title">المهمات التكيفية · بطاقة دعم</span></div>
             <div class="card task-card">
               <div class="remedial-card">
-                <h3>${rc.title}</h3>
-                <p style="margin:0 0 12px">${rc.summary}</p>
+                <h3>بطاقة معالجة · ${rc.title}</h3>
+                <p style="margin:0 0 10px">${rc.summary}</p>
+                ${rc.example ? `<p class="remedial-example">${rc.example}</p>` : ''}
                 <button type="button" id="openRemPageBtn" class="btn btn-gold">افتح صفحة <span class="num">${rc.bookPage}</span> في الكتاب</button>
               </div>
+              <p class="remedial-check-note">سؤال تحقق قصير بعد الشرح، ثم تكمل مهمتك من مكانك:</p>
               <div id="altQWrap" class="mt-18"></div>
             </div>
           </section>
@@ -891,9 +907,12 @@
           showFeedback: true,
           badgeText: 'سؤال دعم إضافي',
           taskLayout: true,
-          onSubmit: () => {
+          onSubmit: res => {
+            const concept = pendingRemedial.concept;
+            state.levels.remedialEvents.push({ concept, level: lvl, checkCorrect: !!(res && res.correct), at: new Date().toISOString() });
+            state.levels.conceptWrong[concept] = 0;
+            state.levels.remedialAtLevel[concept] = lvl;
             pendingRemedial = null;
-            consecutiveWrong[altQ.concept] = 0;
             persistLevelSession();
             const nextBtn = document.createElement('button');
             nextBtn.className = 'btn btn-primary mt-12';
@@ -941,7 +960,7 @@
           state.levels.answers.push(res);
           if (res.correct) {
             state.xp += 20;
-            consecutiveWrong[q.concept] = 0;
+            state.levels.conceptWrong[q.concept] = 0;
             sfx('ok');
             sayMascot('عمل ممتاز يا عميل! أضفنا 20 XP إلى رصيدك.', 'celebrate');
             if (q.concept === 'C1') awardBadge('privacy');
@@ -949,12 +968,16 @@
             if (q.concept === 'C5') awardBadge('passwords');
             if (q.concept === 'C6') awardBadge('fraud');
           } else {
-            consecutiveWrong[q.concept] = (consecutiveWrong[q.concept] || 0) + 1;
+            state.levels.conceptWrong[q.concept] = (state.levels.conceptWrong[q.concept] || 0) + 1;
             sfx('bad');
             sayMascot('لا بأس، الخطأ يعلمنا! راجع التفسير وصفحة الكتاب.', 'nudge');
-            if (consecutiveWrong[q.concept] >= 2) {
+            /* حدّ واضح: خطآن متراكمان في نفس المفهوم عبر الجلسة، بحد أقصى
+               بطاقتين في المستوى الواحد حتى لا تتكرر بإزعاج؛ الباقي ينتظر
+               المستوى/المحاولة التالية وعدّاده محفوظ. */
+            if (state.levels.conceptWrong[q.concept] >= 2 && remedialThisLevel < 2) {
               pendingRemedial = { concept: q.concept };
-              if (!state.levels.remedialShown.includes(q.concept)) state.levels.remedialShown.push(q.concept);
+              remedialThisLevel++;
+              state.levels.remedialShown.push(q.concept);
             }
           }
           answeredCurrent = true;
@@ -964,7 +987,7 @@
           const nextBtn = document.createElement('button');
           nextBtn.type = 'button';
           nextBtn.className = 'btn btn-primary mt-18';
-          nextBtn.textContent = pendingRemedial ? 'عرض بطاقة الدعم العلاجية ←' : (qIdx + 1 < pool.length ? 'السؤال التالي ←' : 'إنهاء المستوى وعرض النتيجة ←');
+          nextBtn.textContent = pendingRemedial ? 'عرض بطاقة المعالجة ←' : (qIdx + 1 < pool.length ? 'السؤال التالي ←' : 'إنهاء المستوى وعرض النتيجة ←');
           nextBtn.addEventListener('click', () => {
             if (pendingRemedial) drawLevelQ();
             else advanceLevelLoop();
@@ -1217,8 +1240,9 @@
       const y2 = cy + Math.sin(ang) * r;
       const lx = cx + Math.cos(ang) * (r + 22);
       const ly = cy + Math.sin(ang) * (r + 18);
+      const short = { C1: 'الخصوصية', C2: 'خطوات الأمن', C3: 'التحقق', C4: 'كلمات المرور', C5: 'طريقة الجملة', C6: 'إنترنت آمن' }[k] || k;
       return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#22345A" stroke-width="1"/>
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#EAF2FF" font-size="11" font-family="Plex,sans-serif" text-anchor="middle" dominant-baseline="middle">${k}</text>`;
+        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#EAF2FF" font-size="11" font-family="Plex,sans-serif" text-anchor="middle" dominant-baseline="middle">${short}</text>`;
     }).join('');
 
     return `<svg class="radar-svg" viewBox="0 0 340 330" aria-label="رادار المفاهيم الستة قبل وبعد">
@@ -1303,23 +1327,43 @@
     const postScores = (payload.mastery && payload.mastery.conceptScores) || preScores;
     const dateStr = new Date().toLocaleDateString('en-GB');
 
+    const rankTitle = (D.ranks[state.rank] && D.ranks[state.rank].title) || 'متدرب';
     main.innerHTML = `
-      <section class="screen">
-        <div class="card no-print">
-          <div class="sec-head">
-            <div>
-              <span class="kicker">ACHIEVEMENT RADAR · C1–C6</span>
-              <h2 style="margin:4px 0 0">لوحة الإنجاز: رادار المفاهيم الستة (قبل / بعد)</h2>
-            </div>
-            <span class="stamp-secret">عميل معتمد ✓</span>
+      <section class="screen cert-screen">
+        <div class="cert-sheet cert-compact" id="certSheet">
+          <div class="cert-seal">الدرع الرقمي<br>معتمد</div>
+          <h2 class="cert-title">شهادة اعتماد عميل أمني رقمي</h2>
+          <p class="cert-line">تشهد وكالة الدرع الرقمي بأن الطالب المتدرّب:</p>
+          <div class="cert-name">${escapeHtml(state.student.name || 'طالب متميز')}</div>
+          <p class="cert-line">الصف السادس الأساسي · الشعبة <span class="num">${state.student.section}</span> — قد أتمّ بنجاح درس <strong>«أمن وحماية المعلومات»</strong> (المنهاج الفلسطيني)، واجتاز اختبار الإتقان.</p>
+          <div class="cert-stats">
+            <div class="cert-stat">اختبار الإتقان: <strong class="num">${state.mastery.bestScore}%</strong></div>
+            <div class="cert-stat">الرتبة: <strong>${rankTitle}</strong></div>
+            <div class="cert-stat">الاختبار القبلي: <strong class="num">${state.diagnostic.score}%</strong></div>
+            <div class="cert-stat">رقم الشهادة: <strong class="num">${payload.certId}</strong></div>
           </div>
+          <div class="cert-meta">
+            <span>التاريخ: <span class="num">${dateStr}</span></span>
+            <span>${D.signature}</span>
+          </div>
+        </div>
+
+        <div class="cert-actions no-print">
+          <button type="button" id="printCertBtn" class="btn btn-gold">طباعة الشهادة / حفظ PDF</button>
+          <button type="button" id="dlCertBtn" class="btn btn-primary">تحميل الشهادة</button>
+          <button type="button" id="dlJsonBtn" class="btn btn-ghost">تحميل ملف النتيجة (.json)</button>
+        </div>
+        <div id="directResultStatus" class="no-print">${directStatusHtml(window.SEC6_DIRECT ? window.SEC6_DIRECT.statusForCertificate(payload.certId) : { state: 'disabled' })}</div>
+
+        <details class="card radar-details no-print">
+          <summary>لوحة الإنجاز: تقدّم المفاهيم قبل التدريب وبعده</summary>
           <div class="radar-wrap">
             ${buildRadarSvg(preScores, postScores)}
             <div style="flex:1;min-width:240px">
               <div class="diag-summary-grid" style="margin:0">
                 ${Object.keys(D.concepts).map(c => `
                   <div class="concept-pill-card strong">
-                    <span style="font-size:.86rem"><strong>${c}:</strong> ${D.concepts[c].name}</span>
+                    <span style="font-size:.86rem">${D.concepts[c].name}</span>
                     <span class="num" style="font-weight:700">${preScores[c] ?? 0}% → ${postScores[c] ?? 0}%</span>
                   </div>
                 `).join('')}
@@ -1330,53 +1374,43 @@
               </div>
             </div>
           </div>
-        </div>
+        </details>
 
-        <div class="cert-sheet mt-24" id="certSheet">
-          <div class="cert-seal">الدرع الرقمي<br>معتمد</div>
-          <span class="kicker" style="justify-content:center">OFFICIAL AGENT CREDENTIAL · A4</span>
-          <h2 style="margin:8px 0 4px;font-size:1.6rem">شهادة اعتماد عميل أمني رقمي</h2>
-          <p style="margin:0;color:#C2D4EE">تشهد وكالة الدرع الرقمي بأن الطالب المتدرّب:</p>
-          <div class="cert-name">${escapeHtml(state.student.name || 'طالب متميز')}</div>
-          <p style="margin:0">الصف السادس الأساسي · الشعبة <span class="num">${state.student.section}</span> — قد أتمّ بنجاح درس <strong>«أمن وحماية المعلومات»</strong> (المنهاج الفلسطيني).</p>
-          <div class="cert-stats">
-            <div class="cert-stat">الاختبار القبلي: <strong class="num">${state.diagnostic.score}%</strong></div>
-            <div class="cert-stat">اختبار الإتقان: <strong class="num">${state.mastery.bestScore}%</strong></div>
-            <div class="cert-stat">نقاط الخبرة: <strong class="num">${state.xp} XP</strong></div>
-            <div class="cert-stat">رقم الشهادة: <strong class="num">${payload.certId}</strong></div>
+        <details class="result-code-details card no-print">
+          <summary>رمز النتيجة الاحتياطي (عند الحاجة فقط)</summary>
+          <p style="color:var(--tx2);margin:8px 0 0">إذا لم تصل النتيجة مباشرة، انسخ هذا الرمز وأرسله إلى معلمتك ليدرج في غرفة عمليات المعلم. لا تنشره علنًا.</p>
+          <textarea id="resultCodeBox" class="code-box" readonly aria-label="رمز النتيجة الاحتياطي">${resultCode}</textarea>
+          <div class="mt-12" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <button type="button" id="copyCodeBtn" class="btn btn-primary">نسخ رمز النتيجة</button>
+            <span id="copyStatus" style="color:var(--ok);font-weight:700"></span>
           </div>
-          <div class="cert-meta">
-            <span>التاريخ: <span class="num">${dateStr}</span></span>
-            <span>${D.signature}</span>
-          </div>
-        </div>
-
-        <div class="card mt-24 no-print">
-          <div class="sec-head">
-            <div>
-              <span class="kicker">RESULT CODE · SEC6</span>
-              <h2 style="margin:4px 0 0">رمز النتيجة وتصدير الملف</h2>
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button type="button" id="printCertBtn" class="btn btn-gold">طباعة الشهادة / حفظ PDF</button>
-              <button type="button" id="dlJsonBtn" class="btn btn-ghost">تحميل ملف النتيجة (.json)</button>
-            </div>
-          </div>
-          <div id="directResultStatus">${directStatusHtml(window.SEC6_DIRECT ? window.SEC6_DIRECT.statusForCertificate(payload.certId) : { state: 'disabled' })}</div>
-          <details class="result-code-details">
-            <summary>رمز النتيجة الاحتياطي (عند الحاجة فقط)</summary>
-            <p style="color:var(--tx2);margin:8px 0 0">إذا لم تصل النتيجة مباشرة، انسخ هذا الرمز وأرسله إلى معلمتك ليدرج في غرفة عمليات المعلم. لا تنشره علنًا.</p>
-            <textarea id="resultCodeBox" class="code-box" readonly aria-label="رمز النتيجة الاحتياطي">${resultCode}</textarea>
-            <div class="mt-12" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <button type="button" id="copyCodeBtn" class="btn btn-primary">نسخ رمز النتيجة</button>
-              <span id="copyStatus" style="color:var(--ok);font-weight:700"></span>
-            </div>
-          </details>
-        </div>
+        </details>
       </section>
     `;
 
     document.getElementById('printCertBtn').addEventListener('click', () => window.print());
+    document.getElementById('dlCertBtn').addEventListener('click', () => {
+      const certHtml = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+        '<title>شهادة الدرع الرقمي - ' + escapeHtml(state.student.name || '') + '</title>' +
+        '<style>body{font-family:system-ui,sans-serif;background:#070E1C;color:#EAF2FF;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px}' +
+        '.cert{max-width:760px;width:100%;border:3px solid #F5C451;border-radius:16px;padding:36px 28px;text-align:center;background:linear-gradient(155deg,#0B162C,#112445)}' +
+        '.name{font-size:2rem;color:#14E0C4;font-weight:700;margin:12px 0}.stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0}' +
+        '.stat{border:1px solid rgba(245,196,81,.4);border-radius:10px;padding:8px 16px}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px dashed #5b729e;padding-top:14px;color:#C2D4EE}</style></head><body>' +
+        '<div class="cert"><h1>شهادة اعتماد عميل أمني رقمي</h1><p>تشهد وكالة الدرع الرقمي بأن الطالب المتدرّب:</p>' +
+        '<div class="name">' + escapeHtml(state.student.name || 'طالب متميز') + '</div>' +
+        '<p>الصف السادس الأساسي · الشعبة ' + escapeHtml(state.student.section) + ' — قد أتمّ بنجاح درس «أمن وحماية المعلومات» واجتاز اختبار الإتقان.</p>' +
+        '<div class="stats"><span class="stat">اختبار الإتقان: ' + state.mastery.bestScore + '%</span>' +
+        '<span class="stat">الرتبة: ' + escapeHtml(rankTitle) + '</span>' +
+        '<span class="stat">رقم الشهادة: ' + escapeHtml(payload.certId) + '</span></div>' +
+        '<div class="meta"><span>التاريخ: ' + dateStr + '</span><span>' + escapeHtml(D.signature) + '</span></div></div></body></html>';
+      const blob = new Blob([certHtml], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'شهادة-الدرع-الرقمي-' + (state.student.name || 'طالب').replace(/\s+/g, '_') + '.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      sfx('ok');
+    });
 
     const direct = window.SEC6_DIRECT;
     const paintDirectStatus = status => {
@@ -1829,6 +1863,27 @@
         if (window.SEC6_PROGRESS.hasPending()) window.SEC6_PROGRESS.flush();
       }
     }
+
+    /* مؤشر اتصال هادئ: يظهر فقط دون نت أو عند انتظار إرسال/مزامنة */
+    const paintNetStatus = () => {
+      const el = document.getElementById('netStatus');
+      if (!el) return;
+      const pending = (window.SEC6_DIRECT && window.SEC6_DIRECT.pendingCount) ? window.SEC6_DIRECT.pendingCount() : 0;
+      if (!navigator.onLine) {
+        el.textContent = pending ? 'دون إنترنت · نتيجتك محفوظة وستُرسل عند عودة النت' : 'دون إنترنت · تقدمك محفوظ على الجهاز';
+        el.classList.remove('hidden');
+      } else if (pending) {
+        el.textContent = 'جارٍ إرسال النتيجة المحفوظة…';
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    };
+    window.addEventListener('online', paintNetStatus);
+    window.addEventListener('offline', paintNetStatus);
+    window.addEventListener('sec6-direct-status', paintNetStatus);
+    paintNetStatus();
+    setInterval(paintNetStatus, 15000);
 
     document.getElementById('mascotBtn').addEventListener('click', () => {
       document.getElementById('mascotBubble').classList.toggle('hidden');

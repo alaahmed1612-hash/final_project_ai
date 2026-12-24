@@ -1,11 +1,14 @@
-/* الدرع الرقمي - Service Worker للعمل دون اتصال */
-const CACHE = 'sec6-github-v15';
+/* الدرع الرقمي - Service Worker للعمل دون اتصال بعد أول فتح
+   - أول فتح يحتاج إنترنت: تُخزَّن كل ملفات الموقع والكتاب والخطوط.
+   - بعدها تعمل الرحلة كاملة دون نت، والنتائج/المزامنة تنتظر عودة الاتصال. */
+const CACHE = 'sec6-github-v16';
 const ASSETS = [
   './',
   './index.html',
   './teacher.html',
   './manifest.json',
   './icon.svg',
+  './assets/fonts.css',
   './css/style.css',
   './js/data.js',
   './js/engine.js',
@@ -24,20 +27,51 @@ const ASSETS = [
   './book/book-engine.js',
 ];
 
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  /* طلبات Supabase وأي طلب غير GET تمرّ للشبكة مباشرة دون تخزين */
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+  if (url.origin !== self.location.origin) return;
+
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(e.request, { ignoreSearch: e.request.mode === 'navigate' });
+    if (cached) {
+      /* تحديث هادئ بالخلفية لملفات الموقع عند توفر النت */
+      if (navigator.onLine !== false) {
+        fetch(e.request).then(res => {
+          if (res && res.ok) cache.put(e.request, res.clone());
+        }).catch(() => {});
+      }
+      return cached;
+    }
+    try {
+      const res = await fetch(e.request);
+      if (res && (res.ok || res.type === 'opaque')) cache.put(e.request, res.clone());
       return res;
-    }).catch(() => caches.match(e.request).then(cached => cached || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
-  );
+    } catch (_) {
+      if (e.request.mode === 'navigate') {
+        const page = url.pathname.endsWith('teacher.html')
+          ? await cache.match('./teacher.html')
+          : await cache.match('./index.html');
+        if (page) return page;
+      }
+      return Response.error();
+    }
+  })());
 });

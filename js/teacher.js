@@ -484,7 +484,7 @@
               <td>${(D.ranks[s.rank] && D.ranks[s.rank].title) || 'متدرب'}</td>
               <td class="num">${s.xp || 0}</td>
               <td>${s._source === 'direct' ? 'مباشر' : 'مستورد'}</td>
-              <td style="white-space:nowrap"><button type="button" class="btn btn-ghost view-stu-btn" data-idx="${idx}" style="min-height:36px;padding:4px 12px">البطاقة</button>
+              <td style="white-space:nowrap"><button type="button" class="btn btn-ghost view-stu-btn" data-idx="${idx}" style="min-height:36px;padding:4px 12px">تقرير الطالب</button>
               <button type="button" class="btn btn-ghost delete-stu-btn" data-idx="${idx}" style="min-height:36px;padding:4px 12px;color:var(--coral)">حذف</button></td>
             </tr>`).join('')}
           </tbody>
@@ -517,15 +517,152 @@
     });
   }
 
+  /* ===== تقرير بسيط لكل طالب: أين أخطأ، وشو يحتاج تقوية ===== */
+  const CONCEPT_FIX = {
+    C1: 'مراجعة صفحتي الكتاب 2 و3، ونشاط تصنيف: معلومة خاصة أم يمكن مشاركتها؟',
+    C2: 'مراجعة صفحات الكتاب 4–7، وتدريب على ترتيب خطوات الأمن الثلاث عند الدخول.',
+    C3: 'مراجعة صفحتي الكتاب 8 و9، ونشاط تصنيف وسائل التحقق: يعرف / يملك / يتصف.',
+    C4: 'مراجعة صفحات الكتاب 10–12 و14، وتدريب على تمييز كلمات المرور الضعيفة ونصائح إدارتها.',
+    C5: 'مراجعة صفحة الكتاب 13، وتدريب عملي على بناء كلمة مرور بطريقة الجملة.',
+    C6: 'مراجعة صفحة الكتاب 15، ونقاش مواقف: رسالة مشبوهة أو رابط غريب، ماذا تفعل؟'
+  };
+
+  function wrongByConcept(answers) {
+    const out = {};
+    (answers || []).forEach(a => {
+      if (a && !a.correct && D.concepts[a.concept]) out[a.concept] = (out[a.concept] || 0) + 1;
+    });
+    return out;
+  }
+
+  function conceptListText(map) {
+    return Object.keys(map).sort((a, b) => map[b] - map[a])
+      .map(c => D.concepts[c].name + ' (' + map[c] + (map[c] === 1 ? ' خطأ' : ' أخطاء') + ')');
+  }
+
+  function buildStudentReport(s) {
+    const diagAns = (s.diag && s.diag.answers) || [];
+    const lvlAns = (s.levels && s.levels.answers) || [];
+    const attempts = (s.mastery && s.mastery.attempts) || [];
+    const lastAttempt = attempts[attempts.length - 1] || {};
+    const mastAns = lastAttempt.answers || [];
+    const hasDetail = diagAns.length || lvlAns.length || mastAns.length;
+
+    const diagWrong = wrongByConcept(diagAns);
+    const lvlWrong = wrongByConcept(lvlAns);
+    const mastWrong = wrongByConcept(mastAns);
+
+    const bookWrongPages = [];
+    const bookWrongByConcept = {};
+    D.bookPages.forEach(bp => {
+      const page = s.book && s.book.pages && s.book.pages[bp.page];
+      const wrong = page ? Number(page.wrong || 0) : 0;
+      if (wrong > 0) {
+        bookWrongPages.push({ page: bp.page, title: bp.title, concept: bp.concept, wrong });
+        if (bp.concept && D.concepts[bp.concept]) bookWrongByConcept[bp.concept] = (bookWrongByConcept[bp.concept] || 0) + wrong;
+      }
+    });
+
+    const remedial = (s.levels && s.levels.remedialEvents) || [];
+    const remedialShown = (s.levels && s.levels.remedialShown) || [];
+
+    /* أولوية التقوية: أخطاء الإتقان أثقل، ثم التكيفية، ثم الكتاب، ثم القبلي */
+    const weight = {};
+    const addWeight = (map, w) => Object.keys(map).forEach(c => { weight[c] = (weight[c] || 0) + map[c] * w; });
+    addWeight(mastWrong, 3); addWeight(lvlWrong, 2); addWeight(bookWrongByConcept, 1); addWeight(diagWrong, 1);
+    if (!hasDetail) {
+      const scores = (s.mastery && s.mastery.conceptScores) || {};
+      Object.keys(D.concepts).forEach(c => { if ((scores[c] ?? 100) < 100) weight[c] = 100 - scores[c]; });
+    }
+    const strengthen = Object.keys(weight).filter(c => weight[c] > 0)
+      .sort((a, b) => weight[b] - weight[a]).slice(0, 3);
+
+    const lines = [];
+    const stageLine = (label, map) => {
+      const items = conceptListText(map);
+      lines.push({ label, text: items.length ? items.join('، ') : (hasDetail ? 'لا أخطاء مسجلة في هذه المرحلة.' : 'تفاصيل هذه المرحلة غير متوفرة في النتيجة القديمة.') });
+    };
+    stageLine('الاختبار القبلي', diagWrong);
+    const bookTotalWrong = bookWrongPages.reduce((sum, p) => sum + p.wrong, 0);
+    lines.push({
+      label: 'مهام الكتاب',
+      text: bookWrongPages.length
+        ? bookTotalWrong + (bookTotalWrong === 1 ? ' خطأ' : ' أخطاء') + ' في الصفحات: ' +
+          bookWrongPages.map(p => p.page).join('، ') +
+          ' — أكثرها في: ' + conceptListText(bookWrongByConcept).join('، ') + '.'
+        : (hasDetail ? 'أنجز مهام الكتاب دون أخطاء مسجلة.' : 'تفاصيل مهام الكتاب غير متوفرة في النتيجة القديمة.')
+    });
+    stageLine('المهمات التكيفية', lvlWrong);
+    stageLine('اختبار الإتقان (آخر محاولة)', mastWrong);
+    if (remedial.length) {
+      lines.push({
+        label: 'بطاقات المعالجة',
+        text: remedial.map(e => D.concepts[e.concept] ? D.concepts[e.concept].name : e.concept)
+          .join('، ') + ' — ظهرت له بطاقة معالجة أثناء المهمات التكيفية.'
+      });
+    } else if (remedialShown.length) {
+      lines.push({
+        label: 'بطاقات المعالجة',
+        text: [...new Set(remedialShown)].map(c => D.concepts[c] ? D.concepts[c].name : c).join('، ') + '.'
+      });
+    }
+
+    return { lines, strengthen, hasDetail };
+  }
+
   function openStudentModal(s) {
     const m = document.getElementById('studentModal');
-    document.getElementById('smTitle').textContent = 'بطاقة الطالب: ' + s.name;
+    const report = buildStudentReport(s);
+    document.getElementById('smTitle').textContent = 'تقرير الطالب: ' + s.name;
+    const strengthenHtml = report.strengthen.length
+      ? '<ol class="report-strengthen">' + report.strengthen.map(c =>
+          '<li><strong>' + escapeHtml(D.concepts[c].name) + '</strong> — ' + escapeHtml(CONCEPT_FIX[c] || '') + '</li>').join('') + '</ol>'
+      : '<p>لا توجد مفاهيم تحتاج تقوية؛ أداؤه ممتاز في كل المفاهيم. يمكن إعطاؤه مهمة إثراء: تصميم إرشادات أمان لزملائه.</p>';
     document.getElementById('smBody').innerHTML = `
-      <p>الشعبة: <strong class="num">${s.section}</strong> · الجهاز: <strong>${s.device || 'حاسوب'}</strong> · الشهادة: <strong class="num">${s.certId}</strong></p>
-      <p>القبلي: <strong class="num">${s.diag ? s.diag.score : 0}%</strong> · الإتقان: <strong class="num">${s.mastery ? s.mastery.bestScore : 0}%</strong> · XP: <strong class="num">${s.xp || 0}</strong></p>
-      <p>الأوسمة: ${(s.badges || []).length} من 6${s._referenceCode ? ' · المرجع المباشر: <strong class="num">' + escapeHtml(s._referenceCode) + '</strong>' : ''}</p>
+      <div class="student-report" id="studentReport">
+        <div class="report-summary">
+          <p style="margin:0">الشعبة: <strong class="num">${escapeHtml(s.section || '')}</strong> · القبلي: <strong class="num">${s.diag ? s.diag.score : 0}%</strong> · الإتقان: <strong class="num">${s.mastery ? s.mastery.bestScore : 0}%</strong> · الرتبة: <strong>${escapeHtml((D.ranks[s.rank] && D.ranks[s.rank].title) || 'متدرب')}</strong></p>
+          <p style="margin:4px 0 0" class="report-note">الشهادة: <span class="num">${escapeHtml(s.certId || '')}</span>${s._referenceCode ? ' · المرجع المباشر: <span class="num">' + escapeHtml(s._referenceCode) + '</span>' : ''} · الأوسمة: ${(s.badges || []).length} من 6</p>
+        </div>
+        <h3>أين أخطأ؟</h3>
+        <ul>${report.lines.map(l => '<li><strong>' + escapeHtml(l.label) + ':</strong> ' + escapeHtml(l.text) + '</li>').join('')}</ul>
+        ${report.hasDetail ? '' : '<p class="report-note">ملاحظة: تفاصيل الأسئلة غير متوفرة في هذه النتيجة القديمة، فالتقرير مبني على نسب المفاهيم المتوفرة فقط.</p>'}
+        <h3>شو يحتاج تقوية؟ (بالأولوية)</h3>
+        ${strengthenHtml}
+        <div class="report-actions">
+          <button type="button" id="copyReportBtn" class="btn btn-primary">نسخ التقرير</button>
+          <button type="button" id="printReportBtn" class="btn btn-gold">طباعة التقرير</button>
+          <span id="copyReportMsg" style="color:var(--ok);font-weight:700"></span>
+        </div>
+      </div>
     `;
     m.classList.remove('hidden');
+
+    const reportText = () => {
+      const out = ['تقرير الطالب: ' + s.name + ' (الشعبة ' + (s.section || '') + ')',
+        'القبلي: ' + (s.diag ? s.diag.score : 0) + '% · الإتقان: ' + (s.mastery ? s.mastery.bestScore : 0) + '%',
+        '', 'أين أخطأ؟'];
+      report.lines.forEach(l => out.push('- ' + l.label + ': ' + l.text));
+      out.push('', 'شو يحتاج تقوية؟ (بالأولوية)');
+      if (report.strengthen.length) {
+        report.strengthen.forEach((c, i) => out.push((i + 1) + '. ' + D.concepts[c].name + ' — ' + (CONCEPT_FIX[c] || '')));
+      } else out.push('لا توجد مفاهيم تحتاج تقوية؛ أداؤه ممتاز في كل المفاهيم.');
+      return out.join('\n');
+    };
+    document.getElementById('copyReportBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(reportText()); }
+      catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = reportText(); document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      document.getElementById('copyReportMsg').textContent = 'نُسخ التقرير ✓';
+    });
+    document.getElementById('printReportBtn').addEventListener('click', () => {
+      document.body.classList.add('printing-report');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-report'), 500);
+    });
   }
 
   function renderReports(box, students) {

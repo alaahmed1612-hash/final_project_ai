@@ -222,7 +222,12 @@
           total: cleanNumber(h && h.total, 0, 100)
         })),
         answers: cleanAnswers(levels.answers, 120),
-        remedialShown: (Array.isArray(levels.remedialShown) ? levels.remedialShown : []).filter(c => /^C[1-6]$/.test(c)).slice(0, 12)
+        remedialShown: (Array.isArray(levels.remedialShown) ? levels.remedialShown : []).filter(c => /^C[1-6]$/.test(c)).slice(0, 12),
+        remedialEvents: (Array.isArray(levels.remedialEvents) ? levels.remedialEvents : []).slice(0, 12).map(e => ({
+          concept: /^C[1-6]$/.test(String(e && e.concept)) ? e.concept : 'C1',
+          level: cleanNumber(e && e.level, 1, 4),
+          checkCorrect: !!(e && e.checkCorrect)
+        }))
       },
       mastery: {
         bestScore: cleanNumber(mastery.bestScore, 0, 100),
@@ -518,7 +523,10 @@
     setTimeout(() => { flushQueue(); }, 0);
   }
 
+  function pendingCount() { return loadQueue().length; }
+
   window.SEC6_DIRECT = {
+    pendingCount,
     isConfigured,
     getClassCode,
     setClassCode,

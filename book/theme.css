@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&display=swap');
+/* الخطوط مضمّنة محليًا في assets/fonts.css للعمل دون إنترنت */
 /* ============ الدرع الرقمي – هوية «وكالة سرية» ============ */
 :root{--bg:#070E1C;--bg2:#0B1426;--card:#13203A;--line:#22345A;--teal:#14E0C4;--teal2:#0FB8A1;--coral:#FF5D73;--ok:#3DDC97;--gold:#F5C451;--tx:#EAF2FF;--tx2:#9FB3D1;--mono:'DejaVu Sans Mono',ui-monospace,monospace}
 body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--tx);font-size:16px;line-height:1.75;

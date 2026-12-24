@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#070E1C">
   <title>غرفة عمليات المعلم | الدرع الرقمي</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="css/style.css">
   <style>
     .t-wrap{max-width:1280px;width:100%;min-width:0;margin:0 auto;padding:22px 18px 96px;position:relative;z-index:1;overflow-x:hidden}
@@ -101,7 +102,7 @@
   <div id="studentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width:780px">
       <div class="sec-head">
-        <h2 id="smTitle" style="margin:0">بطاقة الطالب</h2>
+        <h2 id="smTitle" style="margin:0">تقرير الطالب</h2>
         <button type="button" id="closeSmBtn" class="icon-btn btn-ghost" aria-label="إغلاق بطاقة الطالب">✕</button>
       </div>
       <div id="smBody"></div>
@@ -120,5 +121,6 @@
   <script src="js/direct-results.js"></script>
   <script src="js/progress-sync.js"></script>
   <script src="js/teacher.js"></script>
+  <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.register('./sw.js').catch(function(){});}</script>
 </body>
 </html>

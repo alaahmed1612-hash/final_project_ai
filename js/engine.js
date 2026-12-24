@@ -579,7 +579,8 @@
         p.levels.currentLevel,
         (p.levels.history || []).map(h => [h.level, h.correct, h.total]),
         compactAnswers(p.levels.answers),
-        (p.levels.remedialShown || []).map(conceptNum)
+        (p.levels.remedialShown || []).map(conceptNum),
+        (p.levels.remedialEvents || []).map(e => [conceptNum(e.concept), Number(e.level || 1), e.checkCorrect ? 1 : 0])
       ],
       m: [
         p.mastery.bestScore, p.mastery.lastScore, conceptArray(p.mastery.conceptScores),
@@ -615,7 +616,8 @@
         currentLevel: p.l[0],
         history: (p.l[1] || []).map(h => ({ level: h[0], correct: h[1], total: h[2] })),
         answers: expandAnswers(p.l[2]),
-        remedialShown: (p.l[3] || []).map(conceptName).filter(Boolean)
+        remedialShown: (p.l[3] || []).map(conceptName).filter(Boolean),
+        remedialEvents: (p.l[4] || []).map(r => ({ concept: conceptName(r[0]) || 'C1', level: Number(r[1] || 1), checkCorrect: !!r[2] }))
       },
       mastery: {
         bestScore: p.m[0], lastScore: p.m[1], conceptScores: conceptObject(p.m[2]),
