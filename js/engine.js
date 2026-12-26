@@ -75,8 +75,44 @@
     }
   }
 
+  /* نص قراءة السؤال بصوت الجهاز: السؤال والخيارات المعروضة فقط،
+     دون الإجابة الصحيحة أو التلميحات أو التغذية الراجعة. الترتيب
+     والتصنيف والمطابقة تُقرأ كما هي معروضة على الشاشة عند الضغط. */
+  function questionSpeechText(pq, container) {
+    const letters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+    const parts = [];
+    if (pq.scenario) parts.push(pq.scenario);
+    parts.push(pq.prompt);
+    const texts = sel => Array.from(container.querySelectorAll(sel))
+      .map(el => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (pq.type === 'mcq' || pq.type === 'scenario' || pq.type === 'multi') {
+      const opts = (pq._options || []).map(o => o.text);
+      if (opts.length) parts.push('الخيارات: ' + opts.map((t, i) => (letters[i] || (i + 1)) + ': ' + t).join('، '));
+    } else if (pq.type === 'tf') {
+      parts.push('الخيارات: صح، أو خطأ');
+    } else if (pq.type === 'order') {
+      const items = texts('.order-item .ord-idx + span');
+      if (items.length) parts.push('الخطوات المعروضة: ' + items.join('، '));
+    } else if (pq.type === 'match') {
+      const cols = container.querySelectorAll('.match-col');
+      if (cols.length === 2) {
+        const right = Array.from(cols[0].querySelectorAll('.match-btn > span:first-child')).map(el => el.textContent.trim());
+        const left = Array.from(cols[1].querySelectorAll('.match-btn > span:first-child')).map(el => el.textContent.trim());
+        if (right.length) parts.push('العمود الأول: ' + right.join('، '));
+        if (left.length) parts.push('العمود الثاني: ' + left.join('، '));
+      }
+    } else if (pq.type === 'classify') {
+      const chips = texts('.c-chip');
+      if (chips.length) parts.push('البطاقات: ' + chips.join('، '));
+      if ((pq.bins || []).length) parts.push('السلال: ' + pq.bins.join('، '));
+    }
+    return parts.filter(Boolean).join('. ');
+  }
+
   /* رسم السؤال التفاعلي وإدارة الإدخال باللمس والفأرة ولوحة المفاتيح */
   function renderQuestion(container, rawQ, opts) {
+    /* الانتقال لسؤال آخر يوقف أي قراءة سابقة */
+    if (window.QuestionVoice) window.QuestionVoice.stop();
     const options = Object.assign({
       showConfidence: false,
       showHints: false,
@@ -103,6 +139,7 @@
         ${options.taskLayout
           ? `<span class="q-badge q-type-badge">${options.badgeText || 'مهمة واحدة'}</span>`
           : `<span class="q-badge">${conceptName}</span>${options.badgeText ? `<span class="q-count">${options.badgeText}</span>` : ''}`}
+        <span class="q-listen-slot"></span>
       </div>
       ${pq.scenario ? `<div class="q-scenario-box">${escapeHtml(pq.scenario)}</div>` : ''}
       <h3 class="q-prompt">${escapeHtml(pq.prompt)}</h3>
@@ -128,6 +165,12 @@
         <button type="button" id="submitQBtn" class="btn btn-primary" disabled>تأكيد الإجابة</button>
       </div>
     `;
+
+    /* زر «استمع للسؤال» بجانب كل سؤال، يضغطه الطالب بلا قراءة تلقائية */
+    const listenSlot = container.querySelector('.q-listen-slot');
+    if (listenSlot && window.QuestionVoice) {
+      listenSlot.appendChild(window.QuestionVoice.createButton(() => questionSpeechText(pq, container)));
+    }
 
     const qBody = container.querySelector('#qBody');
     const submitBtn = container.querySelector('#submitQBtn');
@@ -464,6 +507,7 @@
 
     submitBtn.addEventListener('click', () => {
       if (submitted) return;
+      if (window.QuestionVoice) window.QuestionVoice.stop();
       submitted = true;
       submitBtn.disabled = true;
       if (hintBtn) hintBtn.disabled = true;

@@ -123,6 +123,7 @@
   var scheduledChords = 0;
   var gestureArmed = false;
   var hiddenPaused = false;
+  var musicDucked = false;    /* خفوت مؤقت أثناء قراءة السؤال بصوت الجهاز */
 
   function padTone(freq, at, dur, peak) {
     var g = ctx.createGain();
@@ -203,7 +204,7 @@
       var gen = generation;
       musicBus = ctx.createGain();
       musicBus.gain.setValueAtTime(0.0001, ctx.currentTime);
-      musicBus.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1.2);
+      musicBus.gain.exponentialRampToValueAtTime(musicDucked ? 0.12 : 1, ctx.currentTime + 1.2);
       musicBus.connect(master);
       /* صدى رقمي قصير يعطي إحساس الفضاء التقني دون رفع المستوى */
       try {
@@ -266,6 +267,26 @@
     return true;
   }
 
+  /* قراءة السؤال بصوت الجهاز: الموسيقى تخفت مؤقتًا ثم تعود إن كانت شغالة.
+     داخل إطار الكتاب تصل الرسالة للأم صاحبة مسار الموسيقى الواحد. */
+  function duckMusic(on) {
+    if (embedded) {
+      try { window.parent.postMessage({ source: 'book', type: 'voice-duck', on: !!on }, '*'); } catch (e) {}
+      return true;
+    }
+    musicDucked = !!on;
+    if (musicBus && ctx) {
+      try {
+        var t = ctx.currentTime;
+        musicBus.gain.cancelScheduledValues(t);
+        musicBus.gain.setValueAtTime(Math.max(musicBus.gain.value, 0.0001), t);
+        musicBus.gain.exponentialRampToValueAtTime(musicDucked ? 0.12 : 1, t + 0.35);
+      } catch (e) {}
+    }
+    log.push({ kind: musicDucked ? 'music-duck' : 'music-unduck', at: Date.now() });
+    return true;
+  }
+
   /* تفاعل داخل إطار الكتاب يصل للأم كرسالة حتى تبدأ الموسيقى المحفوظة «شغال» */
   function userGesture() {
     if (embedded || !musicWanted) return false;
@@ -293,7 +314,8 @@
       scheduledChords: scheduledChords,
       generation: generation,
       ctxState: ctx ? ctx.state : 'none',
-      hiddenPaused: hiddenPaused
+      hiddenPaused: hiddenPaused,
+      ducked: musicDucked
     };
   }
 
@@ -301,6 +323,7 @@
     play: play,
     log: log,
     setMusic: setMusic,
+    duckMusic: duckMusic,
     userGesture: userGesture,
     musicState: musicState
   };

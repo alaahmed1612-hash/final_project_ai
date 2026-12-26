@@ -1,7 +1,7 @@
 /* الدرع الرقمي - Service Worker للعمل دون اتصال بعد أول فتح
    - أول فتح يحتاج إنترنت: تُخزَّن كل ملفات الموقع والكتاب والخطوط.
    - بعدها تعمل الرحلة كاملة دون نت، والنتائج/المزامنة تنتظر عودة الاتصال. */
-const CACHE = 'sec6-github-v17';
+const CACHE = 'sec6-github-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   './js/direct-results.js',
   './js/progress-sync.js',
   './js/soft-sound.js',
+  './js/question-voice.js',
   './js/app.js',
   './js/teacher.js',
   './assets/vendor/lz-string.min.js',

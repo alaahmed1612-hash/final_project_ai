@@ -541,6 +541,8 @@
   function renderCurrentScreen() {
     const main = document.getElementById('appMain');
     if (!main) return;
+    /* الانتقال لشاشة أخرى يوقف قراءة السؤال السابقة */
+    if (window.QuestionVoice) window.QuestionVoice.stop();
     document.body.classList.toggle('task-focus', state.station === 'book' || state.station === 'levels');
     document.body.classList.toggle('cert-focus', state.station === 'certificate' || state.station === 'code');
     if (state.station === 'register') {
@@ -731,6 +733,11 @@
         if (m.type === 'sound') {
           state.settings.sound = !!m.on;
           saveState(); applySettings();
+          return;
+        }
+        if (m.type === 'voice-duck') {
+          /* قراءة سؤال داخل الكتاب: موسيقى الأم تخفت ثم تعود */
+          if (window.SoftSfx && window.SoftSfx.duckMusic) window.SoftSfx.duckMusic(!!m.on);
           return;
         }
         if (m.type === 'interaction') {

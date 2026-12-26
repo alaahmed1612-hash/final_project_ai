@@ -192,6 +192,30 @@
     });
   }
   const msg = (box, txt, cls) => { let m = box.querySelector(':scope > .task-msg'); if (!m) { m = el('div', 'task-msg'); m.setAttribute('aria-live', 'polite'); box.appendChild(m); } m.className = 'task-msg ' + (cls || ''); m.textContent = txt; };
+
+  /* نص قراءة مهمة الكتاب: التعليمات والعناصر المعروضة فقط، دون ما هو
+     مخفي خلف البطاقات أو الإجابة الصحيحة. الترتيب يُقرأ كما هو معروض. */
+  function taskSpeechText(p, tk) {
+    const t = Array.isArray(p.task) ? p.task[0] : p.task;
+    const qEl = tk.querySelector('.task-q');
+    const fallback = {
+      tap: 'اضغط على كل بطاقة لتكشف ما فيها.',
+      flip: 'اقلب كل بطاقة لتقرأ ما خلفها.'
+    }[t.type] || p.title || '';
+    const parts = [qEl ? qEl.textContent.replace(/\s+/g, ' ').trim() : fallback];
+    const texts = sel => Array.from(tk.querySelectorAll(sel))
+      .map(e => (e.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (t.type === 'tap') parts.push(texts('.tap b').join('، '));
+    else if (t.type === 'hotspots') parts.push(Array.from(tk.querySelectorAll('.hot')).map(e => e.getAttribute('aria-label')).filter(Boolean).join('، '));
+    else if (t.type === 'sort') {
+      const chips = texts('.chip'); if (chips.length) parts.push('البطاقات: ' + chips.join('، '));
+      const bins = texts('.bin h4'); if (bins.length) parts.push('السلال: ' + bins.join('، '));
+    }
+    else if (t.type === 'order') { const items = texts('.order-list li .t'); if (items.length) parts.push('الخطوات المعروضة: ' + items.join('، ')); }
+    else if (t.type === 'flip') parts.push(texts('.fcard .ff').join('، '));
+    else if (t.type === 'choice') { const opts = texts('.opts .opt'); if (opts.length) parts.push('الخيارات: ' + opts.join('، ')); }
+    return parts.filter(Boolean).join('. ');
+  }
   const head = (box, t) => { if (t.q) box.appendChild(el('div', 'task-q', `<span class="ti">${B.taskIcon || '◆'}</span><span>${t.q}</span>`)); };
 
   const W = {
@@ -324,8 +348,13 @@
     if (focus.includes(p.concept)) pg.classList.add('is-focus');
     if (p.task) {
       const taskPane = el('div', 'pane pane-task');
-      taskPane.innerHTML = '<div class="pane-tag task-tag">مهمة واحدة</div>';
+      taskPane.innerHTML = '<div class="task-pane-head"><div class="pane-tag task-tag">مهمة واحدة</div><span class="q-listen-slot"></span></div>';
       const tk = el('div', 'task'); taskPane.appendChild(tk); split.appendChild(taskPane); buildTask(tk, p, i);
+      /* زر «استمع للسؤال» بجانب تعليمات كل مهمة، يضغطه الطالب */
+      const listenSlot = taskPane.querySelector('.q-listen-slot');
+      if (listenSlot && window.QuestionVoice) {
+        listenSlot.appendChild(window.QuestionVoice.createButton(() => taskSpeechText(p, tk)));
+      }
     }
     inner.appendChild(split);
     pg.appendChild(inner);
@@ -394,7 +423,10 @@
   function next() { turnSingle(cur + 1, 'next'); }
   function prev() { turnSingle(cur - 1, 'prev'); }
   function turnSingle(to, dir) {
-    if (to < 0 || to >= N || to === cur) return; const old = spread.querySelector('.sp'); const sp = el('div', 'sp in-start'); sp.appendChild(pageEls[to]);
+    if (to < 0 || to >= N || to === cur) return;
+    /* قلب الصفحة يوقف قراءة السؤال السابقة */
+    if (window.QuestionVoice) window.QuestionVoice.stop();
+    const old = spread.querySelector('.sp'); const sp = el('div', 'sp in-start'); sp.appendChild(pageEls[to]);
     spread.insertBefore(sp, spread.firstChild); cur = to; sfx.flip();
     requestAnimationFrame(() => { sp.classList.remove('in-start'); if (old) { old.classList.add(dir === 'next' ? 'out-next' : 'out-prev'); setTimeout(() => old.remove(), RM ? 0 : 450); } });
     render();
