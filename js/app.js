@@ -1906,6 +1906,7 @@
     switchStudent,
     saveState,
     goStation,
+    openBookPageModal,
     sayMascot,
     sfx,
     AVATARS
