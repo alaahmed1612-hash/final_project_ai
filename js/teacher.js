@@ -238,8 +238,8 @@
       const postH = Math.round(((s.mastery ? s.mastery.bestScore : 0) / 100) * 130);
       return `<g>
         <rect x="${x}" y="${150 - preH}" width="16" height="${preH}" rx="3" fill="#FF5D73"/>
-        <rect x="${x + 18}" y="${150 - postH}" width="16" height="${postH}" rx="3" fill="#14E0C4"/>
-        <text x="${x + 17}" y="168" fill="#9FB3D1" font-size="9" text-anchor="middle">${escapeHtml(s.name.split(' ')[0])}</text>
+        <rect x="${x + 18}" y="${150 - postH}" width="16" height="${postH}" rx="3" fill="#2DD4BF"/>
+        <text x="${x + 17}" y="168" fill="#C6C0E8" font-size="9" text-anchor="middle">${escapeHtml(s.name.split(' ')[0])}</text>
       </g>`;
     }).join('');
 
@@ -255,7 +255,7 @@
       <p style="color:var(--tx2);font-size:.88rem">ملاحظة: لوحظ تحسن مصاحب في متوسط الأداء بين القياس القبلي والبعدي بمقدار <span class="num">${avgPost - avgPre}%</span>.</p>
       <div style="overflow-x:auto">
         <svg viewBox="0 0 780 185" style="width:100%;min-width:580px;height:auto;background:var(--card2);border-radius:12px;border:1px solid var(--line);padding:8px">
-          <line x1="25" y1="150" x2="760" y2="150" stroke="#22345A"/>
+          <line x1="25" y1="150" x2="760" y2="150" stroke="#3E3678"/>
           ${bars}
         </svg>
       </div>
@@ -677,7 +677,7 @@
         <h2 style="margin:0 0 6px">تقرير أداء الصف – الدرع الرقمي (أمن وحماية المعلومات)</h2>
         <p style="margin:0 0 12px">${D.signature}</p>
         <p>عدد الطلاب: <strong class="num">${students.length}</strong> · متوسط القبلي: <strong class="num">${avgPre}%</strong> · متوسط البعدي: <strong class="num">${avgPost}%</strong> · مكسب Hake: <strong class="num">${calcHake(avgPre, avgPost)}</strong></p>
-        <table class="t-table" style="background:#FFF;color:#0B1426">
+        <table class="t-table" style="background:#FFF;color:#100E33">
           <thead><tr><th>الطالب</th><th>الشعبة</th><th>القبلي</th><th>الإتقان</th><th>رقم الشهادة</th></tr></thead>
           <tbody>${students.map(s => `<tr><td>${escapeHtml(s.name)}</td><td class="num">${s.section}</td><td class="num">${s.diag ? s.diag.score : 0}%</td><td class="num">${s.mastery ? s.mastery.bestScore : 0}%</td><td class="num">${s.certId}</td></tr>`).join('')}</tbody>
         </table>

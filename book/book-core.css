@@ -131,7 +131,7 @@ html,body{height:100%}
 .app{height:100dvh;min-height:0}
 .stage{min-height:0}
 .pg-in{padding-bottom:64px;scroll-padding-bottom:64px;overscroll-behavior:contain}
-.pg-foot{flex:none;position:relative;z-index:4;background:rgba(7,14,28,.72)}
+.pg-foot{flex:none;position:relative;z-index:4;background:rgba(5,6,26,.72)}
 .pcount{display:inline-block;white-space:nowrap}
 .navbar{flex-wrap:wrap}
 .dot{width:14px;height:14px;min-width:14px}
@@ -140,7 +140,7 @@ html,body{height:100%}
 /* سحب وإفلات: السلال السفلية ثابتة تمامًا */
 .bins{align-items:stretch}
 .bin{min-height:118px;transition:border-color .15s,background .15s,box-shadow .15s;transform:none}
-.bin.drop-hot{transform:none;box-shadow:0 0 0 3px rgba(20,224,196,.4) inset}
+.bin.drop-hot{transform:none;box-shadow:0 0 0 3px rgba(45,212,191,.4) inset}
 .chip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;min-height:50px;padding:10px 14px;cursor:grab}
 .chip.drag-source{visibility:hidden}
 .pool{min-height:58px;align-content:flex-start}

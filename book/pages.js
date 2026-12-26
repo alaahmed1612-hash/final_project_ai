@@ -2,19 +2,19 @@
    الكتاب: التكنولوجيا للصف السادس الأساسي – فلسطين، الوحدة الثانية، الدرس الثالث «أمن وحماية المعلومات» ص 36–43
    المحتوى مكيّف للطالب، والتعريفات القصيرة كما في الكتاب. */
 (function () {
-const SHIELD = `<svg viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14E0C4"/><stop offset="1" stop-color="#0b6f86"/></linearGradient></defs><path d="M32 3 58 13v20c0 17-11 29-26 36C17 62 6 50 6 33V13z" fill="url(#sg)" opacity=".18" stroke="#14E0C4" stroke-width="2.5"/><path d="M32 14 48 20v12c0 11-7 19-16 23-9-4-16-12-16-23V20z" fill="none" stroke="#14E0C4" stroke-width="2"/><rect x="25" y="31" width="14" height="11" rx="2.5" fill="#14E0C4"/><path d="M28 31v-4a4 4 0 018 0v4" fill="none" stroke="#14E0C4" stroke-width="2.5"/></svg>`;
+const SHIELD = `<svg viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0E7490"/></linearGradient></defs><path d="M32 3 58 13v20c0 17-11 29-26 36C17 62 6 50 6 33V13z" fill="url(#sg)" opacity=".18" stroke="#2DD4BF" stroke-width="2.5"/><path d="M32 14 48 20v12c0 11-7 19-16 23-9-4-16-12-16-23V20z" fill="none" stroke="#2DD4BF" stroke-width="2"/><rect x="25" y="31" width="14" height="11" rx="2.5" fill="#2DD4BF"/><path d="M28 31v-4a4 4 0 018 0v4" fill="none" stroke="#2DD4BF" stroke-width="2.5"/></svg>`;
 const FINGER = `<svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 50c3-6 4-12 4-18a8 8 0 0116 0c0 7-1 14-4 20"/><path d="M14 44c2-4 3-8 3-12a15 15 0 0130 0c0 4 0 8-1 12"/><path d="M31 54c2-7 3-14 3-22"/><path d="M10 34a22 22 0 0144-2"/><path d="M43 50c1-3 2-7 2-10"/></svg>`;
 
 const HOUSE = `<svg viewBox="0 0 400 230" role="img" aria-label="رسم بيت">
-<rect width="400" height="230" fill="#0a1630"/>
-<path d="M60 105 200 30l140 75" fill="none" stroke="#14E0C4" stroke-width="3"/>
-<rect x="80" y="100" width="240" height="115" fill="#13203A" stroke="#2a4573" stroke-width="2"/>
-<rect x="110" y="125" width="44" height="36" fill="#0b2a4a" stroke="#14E0C4"/><path d="M132 125v36M110 143h44" stroke="#14E0C4"/>
-<rect x="250" y="140" width="40" height="75" rx="3" fill="#1b2e52" stroke="#9FB3D1" stroke-width="2"/><circle cx="282" cy="180" r="3" fill="#F5C451"/>
-<rect x="178" y="160" width="46" height="40" rx="4" fill="#24365e" stroke="#F5C451" stroke-width="2"/><circle cx="201" cy="180" r="8" fill="none" stroke="#F5C451" stroke-width="2"/>
+<rect width="400" height="230" fill="#100E3A"/>
+<path d="M60 105 200 30l140 75" fill="none" stroke="#2DD4BF" stroke-width="3"/>
+<rect x="80" y="100" width="240" height="115" fill="#1D1A47" stroke="#4D4494" stroke-width="2"/>
+<rect x="110" y="125" width="44" height="36" fill="#1B1650" stroke="#2DD4BF"/><path d="M132 125v36M110 143h44" stroke="#2DD4BF"/>
+<rect x="250" y="140" width="40" height="75" rx="3" fill="#2B256C" stroke="#C6C0E8" stroke-width="2"/><circle cx="282" cy="180" r="3" fill="#F5C451"/>
+<rect x="178" y="160" width="46" height="40" rx="4" fill="#403A80" stroke="#F5C451" stroke-width="2"/><circle cx="201" cy="180" r="8" fill="none" stroke="#F5C451" stroke-width="2"/>
 <g transform="translate(120 185)"><circle r="7" fill="none" stroke="#F5C451" stroke-width="2.5"/><path d="M7 0h18M19 0v6M24 0v5" stroke="#F5C451" stroke-width="2.5"/></g>
-<rect x="335" y="160" width="36" height="24" rx="3" fill="#13203A" stroke="#14E0C4"/><path d="M343 160c4-10 16-10 20 0" fill="none" stroke="#14E0C4"/><circle cx="353" cy="172" r="2" fill="#3DDC97"/>
-<path d="M20 215h360" stroke="#2a4573" stroke-width="2"/></svg>`;
+<rect x="335" y="160" width="36" height="24" rx="3" fill="#1D1A47" stroke="#2DD4BF"/><path d="M343 160c4-10 16-10 20 0" fill="none" stroke="#2DD4BF"/><circle cx="353" cy="172" r="2" fill="#3DDC97"/>
+<path d="M20 215h360" stroke="#4D4494" stroke-width="2"/></svg>`;
 
 window.BOOK = {
   id: 'sec6',
@@ -152,7 +152,7 @@ window.BOOK = {
         <input id="pwS" dir="ltr" autocomplete="off" spellcheck="false" placeholder="I love the sea of Gaza in 2026" aria-label="الجملة">
         <div class="letters" id="pwL" aria-label="الحروف الأولى"></div>
         <div class="row"><input id="pwN" dir="ltr" inputmode="numeric" maxlength="6" placeholder="رقم مثل 2026" style="flex:1" aria-label="رقم"><input id="pwY" dir="ltr" maxlength="4" placeholder="رمز مثل # أو @" style="flex:1" aria-label="رمز"></div>
-        <div class="pw-out" id="pwO">—</div><div class="shield-meter"><svg viewBox="0 0 54 62"><path d="M27 2 52 11v17c0 15-10 26-25 32C12 54 2 43 2 28V11z" fill="#0a1630" stroke="#2a4573" stroke-width="2"/><clipPath id="sc"><path d="M27 2 52 11v17c0 15-10 26-25 32C12 54 2 43 2 28V11z"/></clipPath><rect id="pwF" clip-path="url(#sc)" x="0" y="62" width="54" height="62" fill="#FF5D73"/></svg><div><div class="lvl" id="pwT">بانتظار جملتك…</div><div style="font-size:13px;color:#9FB3D1" id="pwH"></div></div></div></div>`);
+        <div class="pw-out" id="pwO">—</div><div class="shield-meter"><svg viewBox="0 0 54 62"><path d="M27 2 52 11v17c0 15-10 26-25 32C12 54 2 43 2 28V11z" fill="#100E3A" stroke="#4D4494" stroke-width="2"/><clipPath id="sc"><path d="M27 2 52 11v17c0 15-10 26-25 32C12 54 2 43 2 28V11z"/></clipPath><rect id="pwF" clip-path="url(#sc)" x="0" y="62" width="54" height="62" fill="#FF5D73"/></svg><div><div class="lvl" id="pwT">بانتظار جملتك…</div><div style="font-size:13px;color:#C6C0E8" id="pwH"></div></div></div></div>`);
       const S = box.querySelector('#pwS'), N = box.querySelector('#pwN'), Y = box.querySelector('#pwY');
       const upd = () => {
         const words = S.value.trim().split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w));
@@ -192,7 +192,7 @@ window.BOOK = {
 /* مقياس قوة كلمة المرور (لا يحفظ شيئًا) */
 window.pwStrength = function (p) {
   const common = ['password', '123456', '12345678', '1234', 'qwerty', '123456789', '111111', 'abc123', 'password1', '000000'];
-  if (!p) return { score: 0, label: 'بانتظار جملتك…', color: '#9FB3D1', tip: '', common: false };
+  if (!p) return { score: 0, label: 'بانتظار جملتك…', color: '#C6C0E8', tip: '', common: false };
   if (common.includes(p.toLowerCase())) return { score: 0, label: 'مكشوفة!', color: '#FF5D73', tip: 'من أكثر الكلمات شيوعًا.', common: true };
   let s = 0; const tips = [];
   p.length >= 8 ? s++ : tips.push('اجعلها 8 رموز على الأقل');
@@ -201,7 +201,7 @@ window.pwStrength = function (p) {
   /\d/.test(p) ? s++ : tips.push('أضف رقمًا');
   /[^A-Za-z0-9]/.test(p) ? s++ : tips.push('أضف رمزًا مثل # أو @');
   const L = ['ضعيفة جدًا', 'ضعيفة', 'متوسطة', 'جيدة', 'قوية', 'محصّنة 🛡'][s];
-  const col = ['#FF5D73', '#FF5D73', '#F5C451', '#F5C451', '#14E0C4', '#3DDC97'][s];
+  const col = ['#FF5D73', '#FF5D73', '#F5C451', '#F5C451', '#2DD4BF', '#3DDC97'][s];
   return { score: s, label: L, color: col, tip: tips[0] || 'ممتازة! سهلة التذكر وصعبة التخمين.', common: false };
 };
 })();

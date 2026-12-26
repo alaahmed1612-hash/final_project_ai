@@ -12,32 +12,32 @@
     {
       id: 'shield',
       name: 'حارس الدرع',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 5L9 11.5V23C9 33 15.5 41 24 44C32.5 41 39 33 39 23V11.5L24 5Z" fill="#0E2244" stroke="#14E0C4" stroke-width="2"/><circle cx="24" cy="22" r="6" stroke="#F5C451" stroke-width="2"/><path d="M24 19v6M21 22h6" stroke="#14E0C4" stroke-width="2" stroke-linecap="round"/></svg>'
+      svg: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 5L9 11.5V23C9 33 15.5 41 24 44C32.5 41 39 33 39 23V11.5L24 5Z" fill="#1A1650" stroke="#2DD4BF" stroke-width="2"/><circle cx="24" cy="22" r="6" stroke="#F5C451" stroke-width="2"/><path d="M24 19v6M21 22h6" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round"/></svg>'
     },
     {
       id: 'radar',
       name: 'راصد الشبكة',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#0E2244" stroke="#14E0C4" stroke-width="2"/><circle cx="24" cy="24" r="10" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="24" cy="24" r="3" fill="#F5C451"/><path d="M24 24L35 13" stroke="#14E0C4" stroke-width="2" stroke-linecap="round"/></svg>'
+      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#1A1650" stroke="#2DD4BF" stroke-width="2"/><circle cx="24" cy="24" r="10" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="24" cy="24" r="3" fill="#F5C451"/><path d="M24 24L35 13" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round"/></svg>'
     },
     {
       id: 'key',
       name: 'صانع المفاتيح',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="7" width="34" height="34" rx="10" fill="#0E2244" stroke="#F5C451" stroke-width="2"/><circle cx="19" cy="24" r="6" stroke="#14E0C4" stroke-width="2"/><path d="M25 24h11M32 24v4M36 24v3" stroke="#14E0C4" stroke-width="2" stroke-linecap="round"/></svg>'
+      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="7" width="34" height="34" rx="10" fill="#1A1650" stroke="#F5C451" stroke-width="2"/><circle cx="19" cy="24" r="6" stroke="#2DD4BF" stroke-width="2"/><path d="M25 24h11M32 24v4M36 24v3" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round"/></svg>'
     },
     {
       id: 'bio',
       name: 'خبير البصمة',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#0E2244" stroke="#A78BFA" stroke-width="2"/><path d="M16 25c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="#14E0C4" stroke-width="2" stroke-linecap="round"/><path d="M19 29c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="#3DDC97" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="29" r="1.8" fill="#F5C451"/></svg>'
+      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#1A1650" stroke="#A78BFA" stroke-width="2"/><path d="M16 25c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round"/><path d="M19 29c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="#3DDC97" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="29" r="1.8" fill="#F5C451"/></svg>'
     },
     {
       id: 'falcon',
       name: 'صقر الحماية',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><polygon points="24,6 40,16 34,38 24,43 14,38 8,16" fill="#0E2244" stroke="#3DDC97" stroke-width="2"/><path d="M16 22l8-5 8 5-8 11-8-11z" fill="rgba(20,224,196,.18)" stroke="#14E0C4" stroke-width="1.8"/></svg>'
+      svg: '<svg viewBox="0 0 48 48" fill="none"><polygon points="24,6 40,16 34,38 24,43 14,38 8,16" fill="#1A1650" stroke="#3DDC97" stroke-width="2"/><path d="M16 22l8-5 8 5-8 11-8-11z" fill="rgba(45,212,191,.18)" stroke="#2DD4BF" stroke-width="1.8"/></svg>'
     },
     {
       id: 'star',
       name: 'قائد الفريق',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#0E2244" stroke="#14E0C4" stroke-width="2"/><path d="M24 12l3.4 7 7.6 1.1-5.5 5.4 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5-5.5-5.4 7.6-1.1L24 12z" fill="rgba(245,196,81,.22)" stroke="#F5C451" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#1A1650" stroke="#2DD4BF" stroke-width="2"/><path d="M24 12l3.4 7 7.6 1.1-5.5 5.4 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5-5.5-5.4 7.6-1.1L24 12z" fill="rgba(245,196,81,.22)" stroke="#F5C451" stroke-width="1.8" stroke-linejoin="round"/></svg>'
     }
   ];
 
@@ -484,7 +484,7 @@
       sb.setAttribute('aria-label', on ? 'إيقاف الصوت' : 'تشغيل الصوت');
       sb.setAttribute('title', on ? 'إيقاف الصوت' : 'تشغيل الصوت');
       sb.innerHTML = '<span class="sound-icon" aria-hidden="true">' + (on
-        ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14E0C4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+        ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
         : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>')
         + '</span>';
     }
@@ -1231,7 +1231,7 @@
         const ang = -Math.PI / 2 + (i * 2 * Math.PI) / keys.length;
         return `${(cx + Math.cos(ang) * r * f).toFixed(1)},${(cy + Math.sin(ang) * r * f).toFixed(1)}`;
       }).join(' ');
-      return `<polygon points="${ringPts}" fill="none" stroke="#22345A" stroke-width="1"/>`;
+      return `<polygon points="${ringPts}" fill="none" stroke="#3E3678" stroke-width="1"/>`;
     }).join('');
 
     const axes = keys.map((k, i) => {
@@ -1241,14 +1241,14 @@
       const lx = cx + Math.cos(ang) * (r + 22);
       const ly = cy + Math.sin(ang) * (r + 18);
       const short = { C1: 'الخصوصية', C2: 'خطوات الأمن', C3: 'التحقق', C4: 'كلمات المرور', C5: 'طريقة الجملة', C6: 'إنترنت آمن' }[k] || k;
-      return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#22345A" stroke-width="1"/>
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#EAF2FF" font-size="11" font-family="Plex,sans-serif" text-anchor="middle" dominant-baseline="middle">${short}</text>`;
+      return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#3E3678" stroke-width="1"/>
+        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#F6F4FF" font-size="11" font-family="Plex,sans-serif" text-anchor="middle" dominant-baseline="middle">${short}</text>`;
     }).join('');
 
     return `<svg class="radar-svg" viewBox="0 0 340 330" aria-label="رادار المفاهيم الستة قبل وبعد">
       ${gridRings}${axes}
       <polygon points="${pts(preScores)}" fill="rgba(255,93,115,.20)" stroke="#FF5D73" stroke-width="2"/>
-      <polygon points="${pts(postScores)}" fill="rgba(20,224,196,.24)" stroke="#14E0C4" stroke-width="2.5"/>
+      <polygon points="${pts(postScores)}" fill="rgba(45,212,191,.24)" stroke="#2DD4BF" stroke-width="2.5"/>
     </svg>`;
   }
 
@@ -1370,7 +1370,7 @@
               </div>
               <div class="radar-legend">
                 <span><i class="leg-dot" style="background:#FF5D73"></i>القبلي</span>
-                <span><i class="leg-dot" style="background:#14E0C4"></i>بعد التدريب والإتقان</span>
+                <span><i class="leg-dot" style="background:#2DD4BF"></i>بعد التدريب والإتقان</span>
               </div>
             </div>
           </div>
@@ -1392,10 +1392,10 @@
     document.getElementById('dlCertBtn').addEventListener('click', () => {
       const certHtml = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
         '<title>شهادة الدرع الرقمي - ' + escapeHtml(state.student.name || '') + '</title>' +
-        '<style>body{font-family:system-ui,sans-serif;background:#070E1C;color:#EAF2FF;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px}' +
-        '.cert{max-width:760px;width:100%;border:3px solid #F5C451;border-radius:16px;padding:36px 28px;text-align:center;background:linear-gradient(155deg,#0B162C,#112445)}' +
-        '.name{font-size:2rem;color:#14E0C4;font-weight:700;margin:12px 0}.stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0}' +
-        '.stat{border:1px solid rgba(245,196,81,.4);border-radius:10px;padding:8px 16px}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px dashed #5b729e;padding-top:14px;color:#C2D4EE}</style></head><body>' +
+        '<style>body{font-family:system-ui,sans-serif;background:#05061A;color:#F6F4FF;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px}' +
+        '.cert{max-width:760px;width:100%;border:3px solid #F5C451;border-radius:16px;padding:36px 28px;text-align:center;background:linear-gradient(155deg,#120F3D,#201B5C)}' +
+        '.name{font-size:2rem;color:#C4B5FD;font-weight:700;margin:12px 0}.stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0}' +
+        '.stat{border:1px solid rgba(245,196,81,.4);border-radius:10px;padding:8px 16px}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px dashed #7A6FB8;padding-top:14px;color:#DDD8F8}</style></head><body>' +
         '<div class="cert"><h1>شهادة اعتماد عميل أمني رقمي</h1><p>تشهد وكالة الدرع الرقمي بأن الطالب المتدرّب:</p>' +
         '<div class="name">' + escapeHtml(state.student.name || 'طالب متميز') + '</div>' +
         '<p>الصف السادس الأساسي · الشعبة ' + escapeHtml(state.student.section) + ' — قد أتمّ بنجاح درس «أمن وحماية المعلومات» واجتاز اختبار الإتقان.</p>' +
