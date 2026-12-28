@@ -669,6 +669,7 @@ button:disabled,.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
 /* ===== وضوح العربية والتنقل والهاتف ===== */
 body,button,input,select,textarea{letter-spacing:0}
 h1,.intro-title,.cert-name{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.45}
+#heroTitle{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;font-weight:700}
 h2,h3,h4,.btn,button,.nav-pill,.q-prompt,.brand-name,.id-name,.stamp-secret,.tf-btn,.j-step,.seg-btn,.opt-btn,.conf-btn,.avatar-opt span{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;letter-spacing:0}
 h2,h3,h4{font-weight:700;line-height:1.55}
 .btn,button{line-height:1.45;white-space:normal}
