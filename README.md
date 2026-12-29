@@ -21,7 +21,16 @@
 
 ---
 
-## طريقة النشر على Netlify Drop
+## النشر على GitHub Pages (الطريقة المعتمدة)
+المنصة منشورة فعليًا على الرابط: https://alaahmed1612-hash.github.io/final_project_ai/
+
+خطوات النشر:
+1. ارفع ملفات المشروع إلى المستودع بحيث يكون `index.html` و`teacher.html` ومجلد `book` في الجذر.
+2. من المستودع ادخل إلى **Settings** ← **Pages**.
+3. اختر **Deploy from a branch** ← **main** ← **root**، ثم احفظ.
+
+## النشر على Netlify Drop (خيار بديل)
+هذه الطريقة غير مستخدمة في النسخة الحالية.
 1. افتح الرابط: https://app.netlify.com/drop
 2. اسحب مجلد المشروع كاملًا وأفلته في الصفحة (تأكد أن `index.html` و`teacher.html` و`book/` في الجذر).
 3. بعد الرفع يمكنك الضغط على **Claim site** لحفظ الرابط في حسابك.
